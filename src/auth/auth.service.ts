@@ -1,209 +1,276 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { UsersService } from 'src/users/users.service';
+import { BadRequestException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
+import { CookieOptions, Response } from 'express';
+import { randomBytes, randomUUID } from 'crypto';
+import { UsersService } from 'src/users/users.service';
 import { IUser } from 'src/users/user.interface';
 import { CodeAuthDto, RegisterUserDto } from 'src/users/dto/create-user.dto';
-import { ConfigService } from '@nestjs/config';
-import ms, { StringValue } from 'ms';
-import { Response } from 'express';
 import { RolesService } from 'src/roles/roles.service';
-import { Permission } from 'src/permissions/schema/permission.schema';
+import { SessionState, TokenService } from './token.service';
+
+export const REFRESH_COOKIE = 'refresh_token';
+
+const MSG_INVALID = 'Refresh token không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.';
+
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
     private configService: ConfigService,
     private rolesService: RolesService,
+    private tokens: TokenService,
   ) {}
 
-  //username vs password là 2 tham số thư viện passport ném về
-  async validateUser(username: string, pass: string): Promise<any> {
-    const user = await this.usersService.findOneByUsername(username);
-    console.log('user ben auth ser: ', user);
-
-    if (user) {
-      const isValid = this.usersService.IsValidPassword(pass, user.password);
-
-      if (isValid === true) {
-        // Chỉ cần kiểm tra isValid
-        return user;
-      }
-    }
-    return null;
-  }
-
-  async login(user: IUser, response: Response) {
-    const {
-      _id,
-      name,
-      email,
-      role,
-      company,
-      permissions,
-      isActive,
-      age,
-      address,
-      avatar,
-      connected,
-    } = user;
-    const payload = {
-      sub: 'token login',
-      iss: 'from server',
-      _id,
-      name,
-      email,
-      role,
-      company,
-      isActive,
-      age,
-      address,
-      avatar,
-      connected,
-    };
-    const refreshToken = this.createRefreshToken(payload);
-    await this.usersService.updateUserToken(refreshToken, _id);
-    const userRole = user.role as unknown as { _id: string; name: string };
-    const temp = await this.rolesService.findOne(userRole._id);
-    const refreshTokenExpire = this.configService.get<string>(
-      'JWT_REFRESH_TOKEN_EXPIRE',
-    )!;
-    console.log('refreshTokenExpire: ', refreshTokenExpire);
-    const maxAgeMs: number = ms(refreshTokenExpire as StringValue)!; // Chuyển đổi chuỗi thời gian thành milliseconds
-    // set refreshtoken as cookies để server đọc được thôi
-    response.cookie('refresh_token', refreshToken, {
+  // ---------------- cookie ----------------
+  /**
+   * Cookie refresh_token: luôn httpOnly.
+   *  - production: Secure + SameSite=None (FE khác domain vẫn gửi được); đổi bằng COOKIE_SAMESITE/COOKIE_SECURE.
+   *  - dev/test (http://localhost): Secure=false + SameSite=Lax.
+   */
+  cookieOptions(maxAgeMs?: number): CookieOptions {
+    const isProd = this.configService.get('NODE_ENV') === 'production';
+    const secureEnv = (this.configService.get<string>('COOKIE_SECURE') || '').toLowerCase();
+    let sameSite = (this.configService.get<string>('COOKIE_SAMESITE') || (isProd ? 'none' : 'lax')).toLowerCase();
+    if (!['lax', 'strict', 'none'].includes(sameSite)) sameSite = isProd ? 'none' : 'lax';
+    let secure = secureEnv === 'true' ? true : secureEnv === 'false' ? false : isProd;
+    if (sameSite === 'none') secure = true; // trình duyệt bắt buộc SameSite=None phải đi kèm Secure
+    const opts: CookieOptions = {
       httpOnly: true,
-      maxAge: maxAgeMs, // 1 ngày
-      secure: false, // hoặc true nếu dùng HTTPS
-      sameSite: 'lax', // hoặc 'none' nếu frontend/backend khác domain + HTTPS
-    });
+      secure,
+      sameSite: sameSite as 'lax' | 'strict' | 'none',
+      path: '/',
+      domain: this.configService.get<string>('COOKIE_DOMAIN') || undefined,
+    };
+    if (maxAgeMs !== undefined) opts.maxAge = Math.max(0, Math.floor(maxAgeMs));
+    return opts;
+  }
 
+  private setRefreshCookie(res: Response, userId: string, session: SessionState) {
+    const token = this.tokens.signRefresh(userId, session);
+    res.cookie(REFRESH_COOKIE, token, this.cookieOptions(new Date(session.expiresAt).getTime() - Date.now()));
+  }
+
+  clearRefreshCookie(res: Response) {
+    res.clearCookie(REFRESH_COOKIE, this.cookieOptions());
+  }
+
+  // ---------------- đăng nhập ----------------
+  async validateUser(username: string, pass: string): Promise<any> {
+    if (!username || !pass) return null;
+    const user: any = await this.usersService.findOneByUsername(username);
+    const ok = await this.usersService.isValidPassword(pass, user?.password);
+    if (!user || !ok) return null;
+    delete user.password;
+    return user;
+  }
+
+  /** Nội dung access token. FE cũ giải mã token để đọc role.name và company nên phải giữ các trường này. */
+  private accessPayload(user: any, sid?: string) {
+    const role = user.role ? { _id: user.role._id?.toString(), name: user.role.name } : undefined;
     return {
-      // data:{
+      sub: user._id?.toString(),
+      iss: 'from server',
+      _id: user._id?.toString(),
+      name: user.name,
+      email: user.email,
+      role,
+      company: user.company,
+      isActive: user.isActive,
+      age: user.age,
+      address: user.address,
+      avatar: user.avatar,
+      sid,
+    };
+  }
+
+  private async buildUserResponse(user: any, sid?: string) {
+    const permissions = await this.rolesService.getPermissionsCached(user.role?._id?.toString());
+    const payload = this.accessPayload(user, sid);
+    return {
       access_token: this.jwtService.sign(payload),
-      refreshToken,
       user: {
-        _id,
-        name,
-        email,
-        role,
-        company,
-        permission: temp?.permissions ?? [],
-        isActive,
-        age,
-        address,
-        avatar,
-        connected,
+        _id: payload._id,
+        name: user.name,
+        email: user.email,
+        role: payload.role,
+        company: user.company,
+        permissions,
+        isActive: user.isActive,
+        age: user.age,
+        address: user.address,
+        avatar: user.avatar,
+        connected: user.connected ?? [],
       },
-      // }
     };
   }
 
-  async register(user: RegisterUserDto) {
-    let newUser = await this.usersService.register(user);
+  private newSession(userAgent?: string) {
+    const now = new Date();
     return {
-      _id: newUser?.id, // nếu user null thì k bị lỗi
-      createdAt: newUser?.createdAt,
+      sid: randomUUID(),
+      n: 0,
+      rotatedAt: now,
+      expiresAt: new Date(now.getTime() + this.tokens.refreshTtlMs()),
+      createdAt: now,
+      userAgent: typeof userAgent === 'string' ? userAgent.slice(0, 200) : undefined,
     };
   }
 
-  async checkcode(codeAuthDto: CodeAuthDto) {
-    let newUser = await this.usersService.handeActive(codeAuthDto);
-    return {
-      _id: newUser?.id, // nếu user null thì k bị lỗi
-      createdAt: newUser?.createdAt,
-    };
+  /** Tạo phiên mới (mỗi thiết bị một phiên), đặt cookie refresh_token, trả access token + thông tin user. */
+  async login(user: any, response: Response, userAgent?: string) {
+    const userId = user._id.toString();
+    const session = this.newSession(userAgent);
+    await this.usersService.createSession(userId, session);
+    this.setRefreshCookie(response, userId, session);
+    return this.buildUserResponse(user, session.sid);
   }
-  createRefreshToken = (payload: any) => {
-    const refreshTokenExpire = this.configService.get<string>(
-      'JWT_REFRESH_TOKEN_EXPIRE',
-    )!;
-    const maxAgeMs: number = ms(refreshTokenExpire as StringValue)!; // Chuyển đổi chuỗi thời gian thành milliseconds
-    const refreshToken = this.jwtService.sign(payload, {
-      secret: this.configService.get<string>('JWT_REFRESH_TOKEN_SECRET'),
-      expiresIn: maxAgeMs / 1000,
-    });
-    return refreshToken;
-  };
 
-  processNewToken = async (refreshToken: string, response: Response) => {
-    try {
-      this.jwtService.verify(refreshToken, {
-        secret: this.configService.get<string>('JWT_REFRESH_TOKEN_SECRET'),
-      });
-      let user = await this.usersService.findUserByToken(refreshToken);
-      if (user) {
-        const { _id, name, email, role } = user;
-        const payload = {
-          sub: 'token refresh',
-          iss: 'from server',
-          _id,
-          name,
-          email,
-          role,
-        };
-        const refreshToken = this.createRefreshToken(payload);
-        await this.usersService.updateUserToken(refreshToken, _id.toString());
-        response.clearCookie('refresh_token');
-        const refreshTokenExpire = this.configService.get<string>(
-          'JWT_REFRESH_TOKEN_EXPIRE',
-        )!;
-        const maxAgeMs: number = ms(refreshTokenExpire as StringValue)!; // Chuyển đổi chuỗi thời gian thành milliseconds
-        // set refreshtoken as cookies để server đọc được thôi
-        response.cookie('refresh_token', refreshToken, {
-          httpOnly: true,
-          maxAge: maxAgeMs * 1000, // 1 ngày
-        });
-        return {
-          access_token: this.jwtService.sign(payload),
-          user: {
-            _id,
-            name,
-            email,
-            role,
-          },
-        };
-      }
-    } catch (error) {
-      throw new Error('Refresh token is invalid');
+  async register(dto: RegisterUserDto) {
+    const newUser = await this.usersService.register(dto);
+    return { _id: newUser?._id, createdAt: newUser?.createdAt };
+  }
+
+  async checkcode(dto: CodeAuthDto) {
+    const user = await this.usersService.handleActive(dto);
+    return { _id: user?._id, createdAt: user?.createdAt };
+  }
+
+  /**
+   * GET /auth/refresh: cấp access token mới từ cookie refresh_token và XOAY VÒNG refresh token.
+   *  - Mọi lỗi trả 400 (không phải 401) để interceptor của FE không gọi refresh lặp vô hạn.
+   *  - Token ngay trước token hiện hành, trong thời gian ân hạn => trả lại đúng token hiện hành
+   *    (nhiều tab / nhiều request cùng lúc không bị đăng xuất).
+   *  - Token cũ hơn bị dùng lại => coi như bị lộ, huỷ phiên đó.
+   */
+  async processNewToken(refreshToken: string | undefined, response: Response, userAgent?: string) {
+    if (!refreshToken) {
+      throw new BadRequestException('Không có refresh token. Vui lòng đăng nhập.');
     }
-  };
+    const invalid = (msg = MSG_INVALID) => {
+      this.clearRefreshCookie(response);
+      return new BadRequestException(msg);
+    };
 
-  logout = async (response: Response, user: IUser) => {
-    response.clearCookie('refresh_token');
-    await this.usersService.updateUserToken('', user._id);
+    const payload = this.tokens.verifyRefresh(refreshToken);
+    const userId = payload?._id?.toString();
+    if (!payload || !userId) throw invalid();
+
+    const user: any = await this.usersService.findForRefresh(userId);
+    if (!user || user.isActive === false) throw invalid();
+
+    // ----- Token dạng cũ (bản trước lưu nguyên token trong DB): chuyển sang phiên mới một lần -----
+    if (!payload.sid) {
+      if (!user.refreshToken || user.refreshToken !== refreshToken) throw invalid();
+      const session = this.newSession(userAgent);
+      await this.usersService.migrateLegacySession(userId, session);
+      this.setRefreshCookie(response, userId, session);
+      return this.buildUserResponse(user, session.sid);
+    }
+
+    const now = Date.now();
+    const findSession = (u: any): SessionState | undefined =>
+      (u?.refreshSessions || []).find((s: SessionState) => s.sid === payload.sid);
+
+    let session = findSession(user);
+    if (!session || new Date(session.expiresAt).getTime() <= now) throw invalid();
+
+    if (payload.n === session.n) {
+      const age = now - new Date(session.rotatedAt).getTime();
+      if (age < this.tokens.minRotateIntervalMs()) {
+        // Token vừa được cấp: không xoay tiếp, chỉ cấp access token mới
+        this.setRefreshCookie(response, userId, session);
+        return this.buildUserResponse(user, session.sid);
+      }
+      const next: SessionState = {
+        sid: session.sid,
+        n: session.n + 1,
+        rotatedAt: new Date(now),
+        expiresAt: new Date(now + this.tokens.refreshTtlMs()),
+      };
+      const rotated = await this.usersService.rotateSession(userId, session.sid, session.n, next);
+      if (rotated) {
+        this.setRefreshCookie(response, userId, next);
+        return this.buildUserResponse(user, session.sid);
+      }
+      // Một request khác vừa xoay trước: đọc lại trạng thái phiên
+      session = findSession(await this.usersService.findForRefresh(userId));
+      if (!session) throw invalid();
+    }
+
+    const inGrace =
+      payload.n === session.n - 1 &&
+      Date.now() - new Date(session.rotatedAt).getTime() <= this.tokens.reuseGraceMs();
+    if (inGrace || payload.n === session.n) {
+      this.setRefreshCookie(response, userId, session); // hội tụ về token hiện hành
+      return this.buildUserResponse(user, session.sid);
+    }
+
+    this.logger.warn(`Refresh token cũ bị dùng lại (user ${userId}), huỷ phiên`);
+    await this.usersService.removeSession(userId, session.sid);
+    throw invalid('Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại.');
+  }
+
+  /** Đăng xuất thiết bị hiện tại: xác định phiên qua cookie (ưu tiên) hoặc access token. Luôn xoá cookie. */
+  async logout(response: Response, user?: IUser & { sid?: string }, refreshToken?: string) {
+    const payload = this.tokens.verifyRefresh(refreshToken);
+    const userId = payload?._id?.toString() || user?._id?.toString();
+    const sid = payload?.sid || user?.sid;
+    if (userId) {
+      if (sid) await this.usersService.removeSession(userId, sid);
+      else await this.usersService.clearLegacyRefresh(userId);
+    }
+    this.clearRefreshCookie(response);
     return 'ok';
-  };
-
-  async validateGoogleUser(googleUser: RegisterUserDto) {
-    return await this.usersService.register(googleUser);
   }
 
-  async refreshAccessToken(refreshToken: string) {
-    try {
-      // Giải mã refresh token
-      const payload = this.jwtService.verify(refreshToken, {
-        secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
-      });
+  async getAccount(user: IUser & { sid?: string }) {
+    const [permissions, full] = await Promise.all([
+      this.rolesService.getPermissionsCached(user.role?._id),
+      this.usersService.findOne(user._id),
+    ]);
+    if (!full) throw new UnauthorizedException('Tài khoản không còn tồn tại');
+    const { sid: _sid, ...jwtUser } = user;
+    return {
+      user: {
+        ...jwtUser,
+        name: full.name ?? user.name,
+        avatar: full.avatar ?? user.avatar,
+        age: full.age ?? user.age,
+        address: full.address ?? user.address,
+        company: full.company ?? user.company,
+        isActive: full.isActive,
+        permissions,
+        connected: full.connected ?? [],
+      },
+    };
+  }
 
-      // Tìm user theo ID trong token
-      const user = await this.usersService.findOneByUsername(payload.email);
-      if (!user) {
-        throw new UnauthorizedException('User not found');
-      }
-
-      // Tạo access token mới
-      const newAccessToken = this.jwtService.sign(
-        { _id: user._id, name: user.name, email: user.email, role: user.role },
-        {
-          expiresIn: '1h',
-          secret: this.configService.get<string>('JWT_SECRET'),
-        },
-      );
-
-      return { access_token: newAccessToken, user };
-    } catch (error) {
-      throw new UnauthorizedException('Refresh token expired or invalid');
+  /** Đăng nhập Google: email đã được Google xác minh => tài khoản kích hoạt sẵn, không cần mã. */
+  async validateGoogleUser(profile: { email: string; name: string; avatar?: string }) {
+    const existing: any = await this.usersService.findOneByUsername(profile.email);
+    if (existing) {
+      if (existing.isActive === false) await this.usersService.activate(existing._id.toString());
+      delete existing.password;
+      return { ...existing, isActive: true };
     }
+    await this.usersService.register(
+      {
+        email: profile.email,
+        name: profile.name || profile.email,
+        password: randomBytes(24).toString('base64url'), // không ai biết; người dùng đặt lại qua "quên mật khẩu" nếu cần
+        age: undefined,
+        gender: 'Not specified',
+        address: '',
+        avatar: profile.avatar || '',
+      } as RegisterUserDto,
+      { activated: true },
+    );
+    const created: any = await this.usersService.findOneByUsername(profile.email);
+    if (created) delete created.password;
+    return created;
   }
 }
