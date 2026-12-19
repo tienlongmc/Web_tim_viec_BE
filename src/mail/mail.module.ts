@@ -1,47 +1,51 @@
 import { Module } from '@nestjs/common';
-import { MailService } from './mail.service';
-import { MailController } from './mail.controller';
 import { ConfigService } from '@nestjs/config';
 import { MailerModule } from '@nestjs-modules/mailer';
-import { join } from 'path';
 import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handlebars.adapter';
 import { MongooseModule } from '@nestjs/mongoose';
+import { join } from 'path';
+import { MailService } from './mail.service';
+import { MailController } from './mail.controller';
 import { Job, JobSchema } from 'src/jobs/schema/job.schema';
-import { JobsModule } from 'src/jobs/jobs.module';
-import { UsersModule } from 'src/users/users.module';
-import { ScheduleModule } from '@nestjs/schedule';
+import { Subscriber, SubscriberSchema } from 'src/subscribers/schemas/subscriber.schema';
+
 @Module({
   imports: [
-
-  ScheduleModule.forRoot(),
-  
-  MailerModule.forRootAsync({
-  useFactory: async (configService: ConfigService) => ({
-      transport: {
-      host: configService.get<string>("EMAIL_HOST"),
-      secure: false,
-      auth: {
-      user: configService.get<string>("MAIL_USERNAME"),
-      pass: configService.get<string>("MAIL_PASSWORD")
-    },
-  },
-  template: {
-      dir: join(__dirname, 'templates'),
-      adapter: new HandlebarsAdapter(),
-      options: {
-         strict: true,
+    MailerModule.forRootAsync({
+      useFactory: async (configService: ConfigService) => {
+        const host = configService.get<string>('EMAIL_HOST');
+        // Không cấu hình SMTP (dev/test) => jsonTransport: không gửi thật, không lỗi
+        const transport = host
+          ? {
+              host,
+              port: Number(configService.get('EMAIL_PORT')) || 587,
+              secure: configService.get('EMAIL_SECURE') === 'true',
+              auth: {
+                user: configService.get<string>('MAIL_USERNAME'),
+                pass: configService.get<string>('MAIL_PASSWORD'),
+              },
+              pool: true,
+              maxConnections: 3,
+            }
+          : { jsonTransport: true };
+        return {
+          transport,
+          defaults: { from: configService.get('MAIL_FROM') || '"TOP HIKING JOB" <no-reply@example.com>' },
+          template: {
+            dir: join(__dirname, 'templates'),
+            adapter: new HandlebarsAdapter(),
+            options: { strict: true },
+          },
+        };
       },
-  },
-  }),
-  inject: [ConfigService],
-  }),
-  MongooseModule.forFeature([
-    {name:Job.name,schema:JobSchema}
-  ]),
-  JobsModule, 
-  UsersModule 
+      inject: [ConfigService],
+    }),
+    MongooseModule.forFeature([
+      { name: Job.name, schema: JobSchema },
+      { name: Subscriber.name, schema: SubscriberSchema },
+    ]),
   ],
   controllers: [MailController],
-  providers: [MailService]
-  })
-  export class MailModule { }
+  providers: [MailService],
+})
+export class MailModule {}

@@ -1,16 +1,19 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import mongoose, { Document, HydratedArraySubdocument, HydratedDocument, Schema as MongooseSchema } from 'mongoose';
+import mongoose, { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 import { Company } from 'src/companies/schemas/company.schemas';
 import { Job } from 'src/jobs/schema/job.schema';
+import { softDeletePlugin } from 'src/core/soft-delete.plugin';
 
 export type ResumeDocument = HydratedDocument<Resume>;
+
+export const RESUME_STATUSES = ['PENDING', 'REVIEWING', 'APPROVED', 'REJECTED'] as const;
 
 @Schema({ timestamps: true })
 export class Resume {
   @Prop()
   email: string;
 
-  @Prop()
+  @Prop({ type: mongoose.Schema.Types.ObjectId })
   userId: MongooseSchema.Types.ObjectId;
 
   @Prop()
@@ -19,23 +22,22 @@ export class Resume {
   @Prop()
   status: string;
 
-  @Prop({type:mongoose.Schema.Types.ObjectId,ref:Company.name})
+  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: Company.name })
   companyId: MongooseSchema.Types.ObjectId;
 
-  @Prop({type:mongoose.Schema.Types.ObjectId,ref:Job.name})
+  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: Job.name })
   jobId: MongooseSchema.Types.ObjectId;
 
-  @Prop({type:mongoose.Schema.Types.Array})
+  @Prop({ type: mongoose.Schema.Types.Array })
   history: {
     status: string;
     updatedAt: Date;
-    updatedBy: { _id: MongooseSchema.Types.ObjectId; 
-                    email: string };
+    updatedBy: { _id: MongooseSchema.Types.ObjectId; email: string };
   }[];
 
   @Prop()
   deletedAt: Date;
-  
+
   @Prop()
   createdAt: Date;
 
@@ -45,20 +47,19 @@ export class Resume {
   @Prop({ default: false })
   isDeleted: boolean;
 
-  @Prop({
-    type:Object
-  })
+  @Prop({ type: Object })
   createdBy: { _id: MongooseSchema.Types.ObjectId; email: string };
 
-  @Prop({
-    type:Object
-  })
+  @Prop({ type: Object })
   updatedBy: { _id: MongooseSchema.Types.ObjectId; email: string };
 
-  @Prop({
-    type:Object
-  })
+  @Prop({ type: Object })
   deletedBy?: { _id: MongooseSchema.Types.ObjectId; email: string };
 }
 
 export const ResumeSchema = SchemaFactory.createForClass(Resume);
+ResumeSchema.plugin(softDeletePlugin);
+ResumeSchema.index({ userId: 1, createdAt: -1 });
+ResumeSchema.index({ userId: 1, jobId: 1 });
+ResumeSchema.index({ companyId: 1, updatedAt: -1 });
+ResumeSchema.index({ isDeleted: 1, updatedAt: -1 });

@@ -54,7 +54,7 @@
                       <td>
                         <div style='font-size: 16px;'>
                           <a
-                            href='https://hoidanit.com.vn/'
+                            href='{{url}}'
                             target='_blank'
                             style='text-decoration: none;'
                           >{{name}}</a>
@@ -62,7 +62,7 @@
                         <div style='font-size: 14px;'>{{company}}</div>
                         <div style='font-size: 14px;'>{{salary}}</div>
                         <div>
-                          {{#each skilss}}
+                          {{#each skills}}
                             <span style='font-size: 14px;'>{{this}}</span>
                           {{/each}}
                         </div>
@@ -78,7 +78,7 @@
             <tr>
               <td colspan='2' style='text-align: center;'>
                 <a
-                  href='locoalhost:3000'
+                  href='{{siteUrl}}'
                   target='_blank'
                   style='display: inline-block; width: 100%; height: 40px; line-height: 40px; cursor: pointer; border-radius: 5px; background-color: #ea1e30; color: white; border: none; outline: none; text-decoration: none; font-size: 16px;'
                 >

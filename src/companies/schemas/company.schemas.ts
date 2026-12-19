@@ -1,58 +1,46 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import mongoose, { HydratedDocument } from 'mongoose';
-import { Document } from 'mongoose';
-import { softDeletePlugin } from 'soft-delete-plugin-mongoose';
+import { softDeletePlugin } from 'src/core/soft-delete.plugin';
 
+export type CompanyDocument = HydratedDocument<Company>;
 
-export type CompanyDocument = HydratedDocument<Company>; // dùng để ánh xạ vào monggodb (tạo table)
-
-@Schema({timestamps:true}) //thêm trương update,create at
+@Schema({ timestamps: true })
 export class Company {
-    @Prop({required: true} ) //thuộc tính
-    name: string;
+  @Prop({ required: true })
+  name: string;
 
-    @Prop()
-    address: string;
+  @Prop()
+  address: string;
 
-    @Prop()
-    description: string;
-    
-    @Prop()
-    logo: string;
+  @Prop()
+  description: string;
 
-    @Prop({type: Object})
-    createdBy:{
-        _id:mongoose.Schema.Types.ObjectId;
-        email:string;
-    }
+  @Prop()
+  logo: string;
 
-    @Prop({type: Object})
-    updatedBy:{
-        _id:mongoose.Schema.Types.ObjectId;
-        email:string;
-    }
+  @Prop({ type: Object })
+  createdBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
 
-    @Prop({type: Object})
-    deletedBy:{
-        _id:mongoose.Schema.Types.ObjectId;
-        email:string;
-    }
+  @Prop({ type: Object })
+  updatedBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
 
-    @Prop()
-    createdAt: Date;
+  @Prop({ type: Object })
+  deletedBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
 
-    @Prop()
-    UpdatedAt: Date;
+  @Prop()
+  createdAt: Date;
 
-    @Prop()
-    updatedAt: Date;
+  @Prop()
+  updatedAt: Date;
 
-    @Prop({ default: false })
-    isDeleted: boolean;
+  @Prop({ default: false })
+  isDeleted: boolean;
 
-    @Prop()
-    deletedAt: Date;
+  @Prop()
+  deletedAt: Date;
 }
-// CompanyDocument = Company & Document;
+
 export const CompanySchema = SchemaFactory.createForClass(Company);
 CompanySchema.plugin(softDeletePlugin);
+CompanySchema.index({ isDeleted: 1, updatedAt: -1 });
+CompanySchema.index({ name: 1 });
