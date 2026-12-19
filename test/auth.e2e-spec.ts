@@ -102,7 +102,7 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
         .post('/api/v1/auth/login')
         .send({ username: REGISTER.email, password: REGISTER.password })
         .expect(400);
-      expect(res.body.message).toBe('You need to activation your account');
+      expect(res.body.message).toMatch(/kích hoạt/);
     });
 
     it('400: _id không hợp lệ / thiếu mã', async () => {

@@ -533,9 +533,18 @@ export class UsersService {
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
     const $set: Record<string, any> = {};
-    for (const key of SELF_FIELDS) if (dto[key] !== undefined && dto[key] !== null) $set[key] = dto[key];
+    const $unset: Record<string, ''> = {};
+    for (const key of SELF_FIELDS) {
+      if (dto[key] === undefined) continue;
+      // null = người dùng xoá giá trị (ví dụ bỏ trống tuổi, lương mong muốn). Tên không được xoá.
+      if (dto[key] === null) {
+        if (key !== 'name') $unset[key] = '';
+      } else $set[key] = dto[key];
+    }
+    const update: Record<string, any> = { $set };
+    if (Object.keys($unset).length) update.$unset = $unset;
     const user = await this.userModel
-      .findByIdAndUpdate(userId, { $set }, { new: true })
+      .findByIdAndUpdate(userId, update, { new: true })
       .populate(ROLE_POPULATE)
       .lean();
     if (!user) throw new NotFoundException('User not found');

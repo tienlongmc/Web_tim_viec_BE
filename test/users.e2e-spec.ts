@@ -409,6 +409,18 @@ describe('Users', () => {
       await request(ctx.server).get('/api/v1/users/profile').expect(401);
     });
 
+    it('PATCH: gửi null thì xoá giá trị cũ (tuổi, lương mong muốn); tên không bị xoá', async () => {
+      await request(ctx.server).patch('/api/v1/users/profile').set('Authorization', bearer(user2.token)).send({ age: 26, expectedSalary: 20000000 }).expect(200);
+      const res = await request(ctx.server)
+        .patch('/api/v1/users/profile')
+        .set('Authorization', bearer(user2.token))
+        .send({ age: null, expectedSalary: null, name: null })
+        .expect(200);
+      expect(res.body.data.age).toBeUndefined();
+      expect(res.body.data.expectedSalary).toBeUndefined();
+      expect(res.body.data.name).toBe('user2');
+    });
+
     it('PATCH: cập nhật đủ các trường hồ sơ; trường lạ (_id, email, role) bị bỏ qua không báo lỗi', async () => {
       const body = {
         _id: base.users.admin.toString(),

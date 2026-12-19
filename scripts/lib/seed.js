@@ -153,7 +153,7 @@ async function seedDatabase(uri, opts = {}) {
         logo: LOGOS[i % LOGOS.length],
         isDeleted: false,
         createdAt: at,
-        updatedAt: new Date(at.getTime() + rnd(30) * DAY),
+        updatedAt: new Date(Math.min(Date.now(), at.getTime() + rnd(30) * DAY)),
       };
     });
     if (companies.length) await db.collection('companies').insertMany(companies);
@@ -195,7 +195,7 @@ async function seedDatabase(uri, opts = {}) {
         isActive: rand() >= 0.08,
         isDeleted: false,
         createdAt: new Date(created),
-        updatedAt: new Date(created + rnd(10) * DAY),
+        updatedAt: new Date(Math.min(Date.now(), created + rnd(10) * DAY)),
       });
     }
     for (let i = 0; i < jobs.length; i += 2000) await db.collection('jobs').insertMany(jobs.slice(i, i + 2000));

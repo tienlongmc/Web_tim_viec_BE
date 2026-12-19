@@ -18,7 +18,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Invalid Username/Password !');
     }
     if (user.isActive === false) {
-      throw new BadRequestException('You need to activation your account');
+      throw new BadRequestException('Tài khoản chưa được kích hoạt, vui lòng nhập mã kích hoạt đã gửi qua email');
     }
     return user; // req.user
   }
