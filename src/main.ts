@@ -1,119 +1,32 @@
-// main.ts
-import { NestFactory, Reflector } from '@nestjs/core';
-import { AppModule } from './app.module';
-import { join } from 'path';
+import 'dotenv/config';
+import { Logger } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { ConfigService } from '@nestjs/config';
-import { ValidationPipe, VersioningType } from '@nestjs/common';
-import { JwtAuthGuard } from './auth/jwt-auth.guard';
-import cookieParser from 'cookie-parser';
-import { TransformInterceptor } from './core/transform.interceptor';
-
-// load environment variables
-require('dotenv').config();
+import { AppModule } from './app.module';
+import { configureApp } from './config/app.setup';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  app.disable('etag'); 
-  //   app.enableCors({
-  //   origin: '*',
-  //   credentials: true,
-  // });
-
-   app.use((req, res, next) => {
-    res.setHeader('Cache-Control', 'no-store');
-    next();
+  const logger = new Logger('Bootstrap');
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: false,
+    logger: process.env.NODE_ENV === 'production' ? ['error', 'warn', 'log'] : undefined,
   });
+  configureApp(app);
 
-  const reflector = app.get(Reflector);
-//   app.enableCors({
-//   origin: [
-//     'https://webtimviec.online',
-//     'http://localhost:3000',
-//     /\.vercel\.app$/,
-//   ],
+  const port = Number(process.env.PORT) || 8000;
+  const server = await app.listen(port, process.env.HOST || '0.0.0.0');
+  // Giữ kết nối lâu hơn timeout của proxy (nginx/Cloudflare) để tránh lỗi 502 ngẫu nhiên
+  server.keepAliveTimeout = Number(process.env.KEEP_ALIVE_TIMEOUT_MS) || 65000;
+  server.headersTimeout = server.keepAliveTimeout + 5000;
+  logger.log(`Server đang chạy ở cổng ${port} (NODE_ENV=${process.env.NODE_ENV || 'development'})`);
 
-//   methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-
-//   allowedHeaders: [
-//     'Content-Type',
-//     'Authorization',
-//     'folder_type',
-//     'Accept',
-//   ],
-
-//   // ❌ KHÔNG credentials vì bạn không dùng cookie
-//   // credentials: true,
-
-//   optionsSuccessStatus: 204,
-// });
-  
-  // mới
-  const configService = app.get(ConfigService);
-  // const reflector = app.get(Reflector);
-  //   app.use((req, res, next) => {
-  //   res.setHeader('Cache-Control', 'no-store');
-  //   next();
-  // });
-  //đến đây
-
-  // JWT Guard
-  app.useGlobalGuards(new JwtAuthGuard(reflector));
-
-  // Static files & views
-  app.useStaticAssets(join(__dirname, '..', 'public')); // truy cập js, css, img
-  app.setBaseViewsDir(join(__dirname, '..', 'view')); // view directory
-  app.setViewEngine('ejs');
-
-  // Global pipes & interceptors
-  // app.useGlobalPipes(new ValidationPipe());
-    app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
-  app.useGlobalInterceptors(new TransformInterceptor(reflector));
-
-  // Cookie parser
-  app.use(cookieParser());
-
-  // CORS config
-  // app.enableCors({
-  //   // origin: true,
-  //   origin: [
-  //     'https://webtimviec.online',
-  //     'http://localhost:3000',
-  //     'https://webtimviecfev2.vercel.app',
-  //   ],
-  //   methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-  //   // preflightContinue: false,
-  //   // optionsSuccessStatus: 204,
-  //   allowedHeaders: ['Content-Type', 'Authorization', 'folder_type'],
-  //   credentials: true,
-  // });
-
-
-
-// app.enableCors({
-//     // origin: true,
-//     origin: ['https://webtimviec.online', 'http://localhost:3000', 'https://webtimviecfev2.vercel.app'],
-//     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-//     preflightContinue: false,
-//     optionsSuccessStatus: 204,
-//     allowedHeaders: ['Content-Type', 'Authorization', 'folder_type'],
-//     credentials: true,
-//   });
-  // Global prefix & API versioning
-  app.setGlobalPrefix('api');
-  app.enableVersioning({
-    type: VersioningType.URI,
-    defaultVersion: ['1', '2'],
-  });
-
-  // Start server
-  await app.listen(configService.get<number>('PORT') || 3000);
+  // pm2 wait_ready: báo đã sẵn sàng nhận request
+  if (typeof process.send === 'function') process.send('ready');
 }
 
-bootstrap();
+bootstrap().catch((err) => {
+  // Lỗi cấu hình (thiếu biến môi trường...) => in rõ và thoát
+  // eslint-disable-next-line no-console
+  console.error(err?.message || err);
+  process.exit(1);
+});
