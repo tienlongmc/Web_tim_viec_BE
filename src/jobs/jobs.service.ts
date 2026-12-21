@@ -245,7 +245,14 @@ export class JobsService {
         throw e;
       });
       if (fast) return fast;
-      return runWithKeyword(this.jobModel, search, and, (conds) => find(conds), (r) => r.length === 0, []);
+      return runWithKeyword(
+        this.jobModel,
+        search,
+        and,
+        (conds) => find(conds),
+        (r) => r.length === 0,
+        [],
+      );
     });
   }
 

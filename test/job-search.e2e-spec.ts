@@ -7,9 +7,13 @@ import { BaseData, closeTestApp, createTestApp, DAY, insertJob, request, seedBas
 describe('Tìm việc theo từ khoá (text index)', () => {
   let ctx: TestCtx;
   let base: BaseData;
-  const names = (res: any) => (Array.isArray(res.body.data) ? res.body.data : res.body.data.result).map((j: any) => j.name);
+  const names = (res: any) =>
+    (Array.isArray(res.body.data) ? res.body.data : res.body.data.result).map((j: any) => j.name);
   const list = (q: string, extra: Record<string, any> = {}) =>
-    request(ctx.server).get('/api/v1/jobs').query({ current: 1, pageSize: 10, q, ...extra }).expect(200);
+    request(ctx.server)
+      .get('/api/v1/jobs')
+      .query({ current: 1, pageSize: 10, q, ...extra })
+      .expect(200);
   const search = (body: Record<string, any>) => request(ctx.server).post('/api/v1/jobs/search').send(body).expect(201);
 
   beforeAll(async () => {
@@ -19,9 +23,24 @@ describe('Tìm việc theo từ khoá (text index)', () => {
     const t = Date.now();
     const at = (minutesAgo: number) => new Date(t - minutesAgo * 60000);
     const golang = { _id: base.companies.a.toString(), name: 'Rikkeisoft 77', logo: 'r.png' };
-    await insertJob(ctx, base.companies.a, { name: 'Kỹ sư Golang', skills: ['GOLANG'], company: golang, updatedAt: at(5) });
-    await insertJob(ctx, base.companies.a, { name: 'Golang Lead', skills: ['GOLANG'], company: golang, location: 'DANANG', updatedAt: at(1) });
-    await insertJob(ctx, base.companies.b, { name: 'Senior JavaScript Engineer', skills: ['JAVASCRIPT'], updatedAt: at(3) });
+    await insertJob(ctx, base.companies.a, {
+      name: 'Kỹ sư Golang',
+      skills: ['GOLANG'],
+      company: golang,
+      updatedAt: at(5),
+    });
+    await insertJob(ctx, base.companies.a, {
+      name: 'Golang Lead',
+      skills: ['GOLANG'],
+      company: golang,
+      location: 'DANANG',
+      updatedAt: at(1),
+    });
+    await insertJob(ctx, base.companies.b, {
+      name: 'Senior JavaScript Engineer',
+      skills: ['JAVASCRIPT'],
+      updatedAt: at(3),
+    });
     await insertJob(ctx, base.companies.b, { name: 'Java Backend', skills: ['JAVA'], updatedAt: at(4) });
     await insertJob(ctx, base.companies.b, { name: 'Lập trình viên Python', skills: ['PYTHON'], updatedAt: at(6) });
     await insertJob(ctx, base.companies.b, { name: 'Golang đã đóng', skills: ['GOLANG'], isActive: false });
