@@ -16,7 +16,7 @@ type BcryptLike = {
 function load(): { impl: BcryptLike; name: 'bcrypt' | 'bcryptjs' } {
   if (process.env.BCRYPT_IMPL !== 'js') {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const native = require('bcrypt') as BcryptLike;
       return { impl: native, name: 'bcrypt' };
     } catch {
