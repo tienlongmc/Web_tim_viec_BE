@@ -9,7 +9,7 @@ import { AppModule } from 'src/app.module';
 import { configureApp } from 'src/config/app.setup';
 import { CacheService } from 'src/core/cache.service';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { buildPermissions } = require('../scripts/lib/seed');
 
 export const PASSWORD = 'Passw0rd!';
