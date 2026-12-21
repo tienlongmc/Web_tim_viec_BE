@@ -1,7 +1,7 @@
 {
   "name": "web-tim-viec-be",
   "version": "0.0.1",
-  "description": "Backend web tìm việc (NestJS + MongoDB)",
+  "description": "JobHive - backend web tìm việc (NestJS + MongoDB)",
   "author": "ABC",
   "private": true,
   "license": "UNLICENSED",

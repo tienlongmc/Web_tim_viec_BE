@@ -24,6 +24,7 @@ import { RolesService } from 'src/roles/roles.service';
 import { isAdmin, isHr } from 'src/auth/access.util';
 import { USER_ROLE } from 'src/databases/sample';
 import { SessionState } from 'src/auth/token.service';
+import { appName, mailFrom } from 'src/config/brand';
 
 const BCRYPT_ROUNDS = 10;
 const ACTIVATION_TTL_MS = 24 * 60 * 60 * 1000; // mã kích hoạt: 24 giờ
@@ -94,7 +95,7 @@ export class UsersService {
   }
 
   private mailFrom() {
-    return this.configService.get<string>('MAIL_FROM') || '"TOP HIKING JOB" <no-reply@example.com>';
+    return mailFrom(this.configService.get<string>('MAIL_FROM'));
   }
 
   /** Gửi mail không chặn request và không để lỗi SMTP làm sập tiến trình. */
@@ -115,9 +116,9 @@ export class UsersService {
       .sendMail({
         to,
         from: this.mailFrom(),
-        subject: `${context.title} - mã xác nhận`,
+        subject: `${context.title} - mã xác nhận | ${appName()}`,
         template: 'register',
-        context: { ...context, name: name || to, activationCode: code },
+        context: { ...context, appName: appName(), name: name || to, activationCode: code },
       })
       .catch((e) => this.logger.warn(`Gửi mail thất bại: ${e?.message}`));
   }

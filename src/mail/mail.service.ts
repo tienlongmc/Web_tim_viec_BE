@@ -6,6 +6,7 @@ import { Cron } from '@nestjs/schedule';
 import { Model } from 'mongoose';
 import { Job, JobDocument } from 'src/jobs/schema/job.schema';
 import { Subscriber, SubscriberDocument } from 'src/subscribers/schemas/subscriber.schema';
+import { appName, mailFrom } from 'src/config/brand';
 
 @Injectable()
 export class MailService {
@@ -60,12 +61,13 @@ export class MailService {
         try {
           await this.mailerService.sendMail({
             to: sub.email,
-            from: this.configService.get('MAIL_FROM') || '"TOP HIKING JOB" <no-reply@example.com>',
-            subject: 'Việc làm mới phù hợp với kỹ năng của bạn',
+            from: mailFrom(this.configService.get<string>('MAIL_FROM')),
+            subject: `Việc làm mới phù hợp với kỹ năng của bạn | ${appName()}`,
             template: 'new-job',
             // Template dùng chế độ strict: mọi biến phải có giá trị
             context: {
               receiver: sub.name || 'bạn',
+              appName: appName(),
               siteUrl,
               jobs: jobs.map((j) => ({
                 name: j.name ?? '',

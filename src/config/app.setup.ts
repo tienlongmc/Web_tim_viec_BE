@@ -13,6 +13,7 @@ import { AppValidationPipe } from 'src/core/app-validation.pipe';
 import { TransformInterceptor } from 'src/core/transform.interceptor';
 import { parseOrigins } from './env.validation';
 import { getUploadRoot } from './paths';
+import { appName } from './brand';
 
 function parseTrustProxy(v?: string): boolean | number | string {
   if (v === undefined || v === '') return 'loopback';
@@ -146,7 +147,7 @@ export function configureApp(app: NestExpressApplication) {
 
   if (!isProd || process.env.SWAGGER_ENABLED === 'true') {
     const config = new DocumentBuilder()
-      .setTitle('Web tìm việc API')
+      .setTitle(`${appName()} API`)
       .setDescription(
         'Tài liệu API backend. Thành công: { statusCode, message, data }. Lỗi: { statusCode, message, error }.',
       )

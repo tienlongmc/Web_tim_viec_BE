@@ -1,4 +1,6 @@
+import { MailerService } from '@nestjs-modules/mailer';
 import { Types } from 'mongoose';
+import { appName, mailFrom } from 'src/config/brand';
 import {
   BaseData,
   bearer,
@@ -293,8 +295,22 @@ describe('Roles, Permissions, Subscribers, Mail, Management', () => {
 
     it('GET /mail: admin gửi digest cho người đăng ký có job phù hợp (transport giả, không gửi thật)', async () => {
       await insertJob(ctx, base.companies.a, { name: 'Java Senior', skills: ['JAVA'] });
-      const r = await request(ctx.server).get('/api/v1/mail').set('Authorization', bearer(admin.token)).expect(200);
-      expect(r.body.data.sent).toBe(1);
+      const sendMail = jest.spyOn(ctx.app.get(MailerService), 'sendMail');
+      try {
+        const r = await request(ctx.server).get('/api/v1/mail').set('Authorization', bearer(admin.token)).expect(200);
+        expect(r.body.data.sent).toBe(1);
+        // Email digest mang thương hiệu JobHive, màu #E11D48, không còn tên/màu cũ
+        const call = sendMail.mock.calls[0][0];
+        expect(call.from).toContain('JobHive');
+        expect(call.subject).toContain('JobHive');
+        const html: string = JSON.parse((await sendMail.mock.results[0].value).message).html;
+        expect(html).toContain('Java Senior');
+        expect(html).toContain('Đội ngũ JobHive');
+        expect(html).toContain('#E11D48');
+        expect(html).not.toMatch(/TOP HI|Tiến Long|#ea1e30/i);
+      } finally {
+        sendMail.mockRestore();
+      }
     });
   });
 
@@ -424,5 +440,26 @@ describe('Rate limit (THROTTLE_ENABLED=true)', () => {
 
   it('giới hạn riêng từng route: bị chặn ở login không ảnh hưởng xem danh sách job', async () => {
     await request(ctx.server).get('/api/v1/jobs').expect(200);
+  });
+});
+
+describe('Thương hiệu (APP_NAME)', () => {
+  const old = process.env.APP_NAME;
+  afterEach(() => {
+    if (old === undefined) delete process.env.APP_NAME;
+    else process.env.APP_NAME = old;
+  });
+
+  it('mặc định JobHive; APP_NAME ghi đè được; ký tự nguy hiểm cho header email bị bỏ', () => {
+    delete process.env.APP_NAME;
+    expect(appName()).toBe('JobHive');
+    expect(mailFrom()).toBe('"JobHive" <no-reply@example.com>');
+    expect(mailFrom('  ')).toBe('"JobHive" <no-reply@example.com>');
+    expect(mailFrom('"Tuyển dụng" <hr@jobhive.vn>')).toBe('"Tuyển dụng" <hr@jobhive.vn>');
+    process.env.APP_NAME = 'JobHive Beta';
+    expect(appName()).toBe('JobHive Beta');
+    process.env.APP_NAME = 'Evil"\r\nBcc: x@y.z <a>';
+    expect(appName()).toBe('EvilBcc: x@y.z a');
+    expect(mailFrom()).not.toMatch(/[\r\n]/);
   });
 });
