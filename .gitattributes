@@ -1,0 +1,14 @@
+# Giữ LF cho mọi file văn bản (kể cả khi checkout trên Windows với core.autocrlf=true)
+* text=auto eol=lf
+
+# File nhị phân
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.doc binary
+*.docx binary
