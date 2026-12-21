@@ -1,76 +1,111 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import mongoose, { HydratedDocument } from 'mongoose';
+import { softDeletePlugin } from 'src/core/soft-delete.plugin';
 
-export type JobDocument = HydratedDocument<Job>; // dùng để ánh xạ vào monggodb (tạo table)
+export type JobDocument = HydratedDocument<Job>;
 
-@Schema({timestamps:true}) //thêm trương update,create at
+export const WORK_TYPES = ['FULL_TIME', 'PART_TIME', 'REMOTE', 'INTERN', 'FREELANCE'] as const;
+
+@Schema({ timestamps: true })
 export class Job {
   @Prop()
   name: string;
 
-  @Prop({required: true} ) //thuộc tính
+  @Prop()
+  slug: string;
+
+  @Prop({ required: true })
   skills: string[];
 
-  @Prop({type: Object})
-  company:{
-    _id: mongoose.Schema.Types.ObjectId;
-    name:string;
-    logo:string;
+  @Prop({ type: Object })
+  company: {
+    _id: mongoose.Schema.Types.ObjectId | string;
+    name: string;
+    logo: string;
   };
 
   @Prop()
-  location:string;
+  location: string;
+
+  /** Lương (giữ trường cũ cho FE hiện tại). */
+  @Prop()
+  salary: number;
 
   @Prop()
-  salary:number;
+  salaryMin: number;
 
   @Prop()
-  quantity:number;
+  salaryMax: number;
 
   @Prop()
-  level:string;
+  salaryNegotiable: boolean;
+
+  /** Số năm kinh nghiệm yêu cầu. */
+  @Prop()
+  experience: number;
 
   @Prop()
-  description:string;
+  workType: string;
 
   @Prop()
-  startDate:Date;
+  category: string;
 
   @Prop()
-  endDate:Date;
+  quantity: number;
 
-  @Prop( )
+  @Prop()
+  level: string;
+
+  @Prop()
+  description: string;
+
+  @Prop()
+  benefits: string;
+
+  @Prop()
+  requirements: string;
+
+  @Prop()
+  startDate: Date;
+
+  @Prop()
+  endDate: Date;
+
+  @Prop()
   isActive: boolean;
 
-  @Prop({type: Object})
-    createdBy:{
-        _id:mongoose.Schema.Types.ObjectId;
-        email:string;
-    }
+  @Prop({ type: Object })
+  createdBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
 
-    @Prop({type: Object})
-    updatedBy:{
-        _id:mongoose.Schema.Types.ObjectId;
-        email:string;
-    }
+  @Prop({ type: Object })
+  updatedBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
 
-    @Prop({type: Object})
-    deletedBy:{
-        _id:mongoose.Schema.Types.ObjectId;
-        email:string;
-    }
+  @Prop({ type: Object })
+  deletedBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
 
-    @Prop()
-    createdAt: Date;
+  @Prop()
+  createdAt: Date;
 
-    @Prop()
-    updatedAt: Date;
+  @Prop()
+  updatedAt: Date;
 
-    @Prop()
-    isDeleted: boolean;
+  @Prop({ default: false })
+  isDeleted: boolean;
 
-    @Prop()
-    deletedAt: Date;
+  @Prop()
+  deletedAt: Date;
 }
 
 export const JobSchema = SchemaFactory.createForClass(Job);
+JobSchema.plugin(softDeletePlugin);
+
+// Index cho danh sách / tìm việc (theo thời gian, kỹ năng, địa điểm, lương, công ty)
+JobSchema.index({ isDeleted: 1, isActive: 1, updatedAt: -1 });
+JobSchema.index({ isDeleted: 1, isActive: 1, createdAt: -1 });
+JobSchema.index({ skills: 1, updatedAt: -1 });
+JobSchema.index({ location: 1, updatedAt: -1 });
+JobSchema.index({ salary: -1 });
+JobSchema.index({ 'company._id': 1, updatedAt: -1 });
+JobSchema.index({ category: 1 });
+JobSchema.index({ endDate: 1 });
+JobSchema.index({ name: 1 });

@@ -7,6 +7,6 @@ import { Permission, PermissionSchema } from './schema/permission.schema';
 @Module({
   controllers: [PermissionsController],
   providers: [PermissionsService],
-  imports:[MongooseModule.forFeature([{name:Permission.name,schema: PermissionSchema}])],
+  imports: [MongooseModule.forFeature([{ name: Permission.name, schema: PermissionSchema }])],
 })
 export class PermissionsModule {}

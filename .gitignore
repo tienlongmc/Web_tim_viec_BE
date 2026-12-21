@@ -1,7 +1,7 @@
 # compiled output
 /dist
 /node_modules
-package-lock.json
+# package-lock.json duoc commit de build on dinh
 # Logs
 logs
 *.log
@@ -37,3 +37,12 @@ lerna-debug.log*
 
 # ENV
 .env
+# Uploads (nguoi dung tai len) - khong commit file moi
+public/images/resume/*
+public/images/user/*
+public/images/avatar/*
+logs/
+
+# Du lieu tam khi chay local / test
+.local/
+test/.e2e-mongo-uri

@@ -1,71 +1,41 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseInterceptors, UploadedFile, ParseFilePipeBuilder, HttpStatus } from '@nestjs/common';
-import { FilesService } from './files.service';
-import { CreateFileDto } from './dto/create-file.dto';
-import { UpdateFileDto } from './dto/update-file.dto';
+import {
+  Controller,
+  Headers,
+  Post,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { Public, ResponseMessage } from 'src/decorator/customize';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiHeader, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { memoryStorage } from 'multer';
+import { FilesService, MAX_UPLOAD_BYTES } from './files.service';
+import { ResponseMessage, SkipCheckPermission } from 'src/decorator/customize';
 
+@ApiTags('files')
+@ApiBearerAuth()
 @Controller('files')
 export class FilesController {
-  constructor(private readonly filesService: FilesService) { }
+  constructor(private readonly filesService: FilesService) {}
 
+  /**
+   * Upload 1 file (field "fileUpload", header folder_type: resume|company|user|avatar).
+   * resume: pdf/doc/docx <= 5MB; ảnh: jpg/png/webp/gif <= 2MB. Trả { fileName, path }.
+   */
   @Post('upload')
-  @ResponseMessage("Upload a file")
-  @UseInterceptors(FileInterceptor('fileUpload',
-    {
-      storage: diskStorage({
-        // ✅ Lưu file vào thư mục "resume" thay vì "default"
-        destination: './public/images/resume',
-        filename: (req, file, cb) => {
-          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-          const ext = extname(file.originalname);
-          const baseName = file.originalname.replace(ext, '');
-          cb(null, `${baseName}-${uniqueSuffix}${ext}`);
-        },
-      }),
-    }
-  ),
+  @SkipCheckPermission()
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @ResponseMessage('Upload a file')
+  @ApiConsumes('multipart/form-data')
+  @ApiHeader({ name: 'folder_type', enum: ['resume', 'company', 'user', 'avatar'] })
+  @ApiBody({ schema: { type: 'object', properties: { fileUpload: { type: 'string', format: 'binary' } } } })
+  @UseInterceptors(
+    FileInterceptor('fileUpload', {
+      storage: memoryStorage(),
+      limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 10, parts: 20 },
+    }),
   )
-  uploadFile(@UploadedFile(
-     
-    // new ParseFilePipeBuilder()
-    //   // .addFileTypeValidator({
-    //   //   fileType: /^(jpg|image\/jpeg|jpeg|png|image\/png|gif|txt|pdf|application\/pdf|doc|docx|text\/plain)$/i,
-    //   // })
-    //   .addMaxSizeValidator({
-    //     maxSize: 10 * 1024 * 1024 //kb
-    //   })
-    //   .build({
-    //     errorHttpStatusCode: HttpStatus.UNPROCESSABLE_ENTITY // ma loi 422
-    //   }),
-
-  ) file: Express.Multer.File) {
-    console.log(file);
-    return {
-      fileName: file.filename,
-      path: `/public/images/resume/${file.filename}`, // Trả về đường dẫn file
-    }
-  }
-
-  @Get()
-  findAll() {
-    return this.filesService.findAll();
-  }
-
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.filesService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateFileDto: UpdateFileDto) {
-    return this.filesService.update(+id, updateFileDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.filesService.remove(+id);
+  uploadFile(@UploadedFile() file: Express.Multer.File, @Headers('folder_type') folderType: string) {
+    return this.filesService.save(file, folderType);
   }
 }

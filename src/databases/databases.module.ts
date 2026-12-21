@@ -1,23 +1,17 @@
 import { Module } from '@nestjs/common';
-import { DatabasesService } from './databases.service';
-import { DatabasesController } from './databases.controller';
 import { MongooseModule } from '@nestjs/mongoose';
-import { User, UserSchema } from 'src/users/schemas/user.schema';
+import { DatabasesService } from './databases.service';
 import { Permission, PermissionSchema } from 'src/permissions/schema/permission.schema';
-import { Role, RoleSchema } from 'src/roles/schema/role.schema';
-import { UsersService } from 'src/users/users.service';
+import { UsersModule } from 'src/users/users.module';
+import { RolesModule } from 'src/roles/roles.module';
 
 @Module({
-  controllers: [DatabasesController],
-  providers: [DatabasesService, UsersService],
+  providers: [DatabasesService],
   imports: [
-    MongooseModule.forFeature([
-      { name: User.name, schema: UserSchema },
-      { name: Permission.name, schema: PermissionSchema },
-      { name: Role.name, schema: RoleSchema },
-    ])
+    UsersModule,
+    RolesModule,
+    MongooseModule.forFeature([{ name: Permission.name, schema: PermissionSchema }]),
   ],
-
+  exports: [DatabasesService],
 })
-export class DatabasesModule { }
-
+export class DatabasesModule {}
