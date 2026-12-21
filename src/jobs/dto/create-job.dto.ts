@@ -108,29 +108,54 @@ export class CreateJobDto {
   isActive: boolean;
 
   // ----- Trường mới (tuỳ chọn) -----
-  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0)
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
   salaryMin?: number;
 
-  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0)
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
   salaryMax?: number;
 
-  @ApiPropertyOptional() @IsOptional() @IsBoolean()
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
   salaryNegotiable?: boolean;
 
-  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(50)
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(50)
   experience?: number;
 
   @ApiPropertyOptional({ enum: WORK_TYPES })
-  @IsOptional() @IsIn(WORK_TYPES as unknown as string[], { message: 'workType không hợp lệ' })
+  @IsOptional()
+  @IsIn(WORK_TYPES as unknown as string[], { message: 'workType không hợp lệ' })
   workType?: string;
 
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100)
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
   category?: string;
 
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200000)
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200000)
   benefits?: string;
 
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200000)
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200000)
   requirements?: string;
 }
 

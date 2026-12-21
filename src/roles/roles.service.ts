@@ -85,8 +85,7 @@ export class RolesService {
       .select('permissions isActive')
       .populate({ path: 'permissions', select: { _id: 1, apiPath: 1, name: 1, method: 1, module: 1 } })
       .lean();
-    const perms: CachedPermission[] =
-      role && role.isActive !== false ? (role.permissions || []).filter(Boolean) : [];
+    const perms: CachedPermission[] = role && role.isActive !== false ? (role.permissions || []).filter(Boolean) : [];
     this.cache.set(key, perms, 60000);
     return perms;
   }

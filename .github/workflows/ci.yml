@@ -16,6 +16,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --legacy-peer-deps
+      - run: npm run lint:check
       - run: npm run typecheck
       - run: npm run build
       # e2e dùng mongodb-memory-server (MongoDB tạm, không chạm DB thật)

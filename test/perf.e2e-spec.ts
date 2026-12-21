@@ -62,12 +62,18 @@ describe('Tối ưu tốc độ: hành vi không đổi', () => {
 
     it('GET /jobs (admin) vẫn thấy cả 5 job', async () => {
       const admin = await login(ctx, 'admin@test.vn');
-      const res = await request(ctx.server).get('/api/v1/jobs?pageSize=10').set('Authorization', bearer(admin.token)).expect(200);
+      const res = await request(ctx.server)
+        .get('/api/v1/jobs?pageSize=10')
+        .set('Authorization', bearer(admin.token))
+        .expect(200);
       expect(res.body.data.meta.total).toBe(5);
     });
 
     it('POST /jobs/search, /jobs/suggest, /jobs/:id/similar: chỉ job đang mở, chưa hết hạn', async () => {
-      const s = await request(ctx.server).post('/api/v1/jobs/search').send({ skills: ['PERFX'] }).expect(201);
+      const s = await request(ctx.server)
+        .post('/api/v1/jobs/search')
+        .send({ skills: ['PERFX'] })
+        .expect(201);
       expect(s.body.data.map((j: any) => j.name).sort()).toEqual([...visible].sort());
 
       const g = await request(ctx.server).get('/api/v1/jobs/suggest?q=perf').expect(200);

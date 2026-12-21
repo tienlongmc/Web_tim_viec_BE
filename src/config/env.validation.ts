@@ -55,10 +55,7 @@ export function validateEnv(config: Record<string, any>) {
         errors.push(`${key} quá ngắn (cần >= 32 ký tự ngẫu nhiên ở production)`);
       }
     }
-    if (
-      env.JWT_ACCESS_TOKEN &&
-      env.JWT_ACCESS_TOKEN === env.JWT_REFRESH_TOKEN_SECRET
-    ) {
+    if (env.JWT_ACCESS_TOKEN && env.JWT_ACCESS_TOKEN === env.JWT_REFRESH_TOKEN_SECRET) {
       errors.push('JWT_ACCESS_TOKEN và JWT_REFRESH_TOKEN_SECRET phải khác nhau');
     }
   }

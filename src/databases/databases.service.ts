@@ -41,7 +41,12 @@ export class DatabasesService implements OnModuleInit {
     if (countRole === 0) {
       const permissions = await this.permissionModel.find({}).select('_id').lean();
       await this.roleModel.insertMany([
-        { name: ADMIN_ROLE, description: 'Admin thì full quyền', isActive: true, permissions: permissions.map((p) => p._id) },
+        {
+          name: ADMIN_ROLE,
+          description: 'Admin thì full quyền',
+          isActive: true,
+          permissions: permissions.map((p) => p._id),
+        },
         { name: USER_ROLE, description: 'Người dùng/Ứng viên sử dụng hệ thống', isActive: true, permissions: [] },
       ]);
     }
@@ -57,8 +62,26 @@ export class DatabasesService implements OnModuleInit {
       const userRole = await this.roleModel.findOne({ name: USER_ROLE }).lean();
       const password = await this.userService.getHashPassword(initPassword);
       await this.userModel.insertMany([
-        { name: "I'm admin", email: 'admin@gmail.com', password, age: 69, gender: 'MALE', address: 'VietNam', role: adminRole?._id, isActive: true },
-        { name: "I'm normal user", email: 'user@gmail.com', password, age: 69, gender: 'MALE', address: 'VietNam', role: userRole?._id, isActive: true },
+        {
+          name: "I'm admin",
+          email: 'admin@gmail.com',
+          password,
+          age: 69,
+          gender: 'MALE',
+          address: 'VietNam',
+          role: adminRole?._id,
+          isActive: true,
+        },
+        {
+          name: "I'm normal user",
+          email: 'user@gmail.com',
+          password,
+          age: 69,
+          gender: 'MALE',
+          address: 'VietNam',
+          role: userRole?._id,
+          isActive: true,
+        },
       ]);
     }
 

@@ -120,7 +120,9 @@ export class UsersController {
 
   @Patch(':id')
   @SkipCheckPermission()
-  @ApiOperation({ summary: 'Sửa user: tự sửa hồ sơ mình, hoặc quản trị (quyền PATCH /api/v1/users/:id) sửa người khác' })
+  @ApiOperation({
+    summary: 'Sửa user: tự sửa hồ sơ mình, hoặc quản trị (quyền PATCH /api/v1/users/:id) sửa người khác',
+  })
   @ResponseMessage('Update a User')
   update(@Param('id') id: string, @Body() dto: UpdateUserDto, @User() user: IUser) {
     return this.usersService.update(id, dto, user);

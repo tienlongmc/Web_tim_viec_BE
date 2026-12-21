@@ -93,7 +93,8 @@ export class ResumesService {
     const isOwner = resume.userId?.toString() === user._id?.toString();
     if (!isOwner) {
       const perms = isAdmin(user) ? null : await this.rolesService.getPermissionsCached(user.role?._id);
-      const canManage = isAdmin(user) || perms.some((p) => p.apiPath.startsWith('/api/v1/resumes') && p.method === 'GET');
+      const canManage =
+        isAdmin(user) || perms.some((p) => p.apiPath.startsWith('/api/v1/resumes') && p.method === 'GET');
       if (!canManage) throw new ForbiddenException('Bạn không có quyền xem hồ sơ này');
       this.assertScope(user, { companyId: (resume.companyId as any)?._id ?? resume.companyId });
     }

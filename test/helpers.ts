@@ -95,7 +95,11 @@ export async function seedBase(ctx: TestCtx): Promise<BaseData> {
     updatedAt: now,
   });
   await db.collection('roles').insertMany([
-    roleDoc(roles.admin, 'SUPER_ADMIN', permissions.map((p: any) => p._id)),
+    roleDoc(
+      roles.admin,
+      'SUPER_ADMIN',
+      permissions.map((p: any) => p._id),
+    ),
     roleDoc(roles.hr, 'HR', [
       idOf('GET', '/api/v1/jobs'),
       idOf('POST', '/api/v1/jobs'),
@@ -123,7 +127,9 @@ export async function seedBase(ctx: TestCtx): Promise<BaseData> {
     createdAt: now,
     updatedAt: now,
   });
-  await db.collection('companies').insertMany([companyDoc(companies.a, 'Công ty A'), companyDoc(companies.b, 'Công ty B')]);
+  await db
+    .collection('companies')
+    .insertMany([companyDoc(companies.a, 'Công ty A'), companyDoc(companies.b, 'Công ty B')]);
 
   const users = {
     admin: new Types.ObjectId(),
@@ -149,14 +155,16 @@ export async function seedBase(ctx: TestCtx): Promise<BaseData> {
     updatedAt: now,
     ...extra,
   });
-  await db.collection('users').insertMany([
-    userDoc(users.admin, 'admin@test.vn', roles.admin),
-    userDoc(users.hr, 'hr@test.vn', roles.hr, { company: { _id: companies.a.toString(), name: 'Công ty A' } }),
-    userDoc(users.hrOther, 'hr2@test.vn', roles.hr, { company: { _id: companies.b.toString(), name: 'Công ty B' } }),
-    userDoc(users.user, 'user@test.vn', roles.user),
-    userDoc(users.user2, 'user2@test.vn', roles.user),
-    userDoc(users.viewer, 'viewer@test.vn', roles.viewer),
-  ]);
+  await db
+    .collection('users')
+    .insertMany([
+      userDoc(users.admin, 'admin@test.vn', roles.admin),
+      userDoc(users.hr, 'hr@test.vn', roles.hr, { company: { _id: companies.a.toString(), name: 'Công ty A' } }),
+      userDoc(users.hrOther, 'hr2@test.vn', roles.hr, { company: { _id: companies.b.toString(), name: 'Công ty B' } }),
+      userDoc(users.user, 'user@test.vn', roles.user),
+      userDoc(users.user2, 'user2@test.vn', roles.user),
+      userDoc(users.viewer, 'viewer@test.vn', roles.viewer),
+    ]);
   return { permissions, roles, users, companies };
 }
 
@@ -221,7 +229,11 @@ export const bearer = (token: string) => `Bearer ${token}`;
 
 /** Buffer PDF tối thiểu hợp lệ (đủ chữ ký %PDF-). */
 export const pdfBuffer = (sizeBytes = 200) =>
-  Buffer.concat([Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n'), Buffer.alloc(Math.max(0, sizeBytes - 40), 0x20), Buffer.from('\n%%EOF')]);
+  Buffer.concat([
+    Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n'),
+    Buffer.alloc(Math.max(0, sizeBytes - 40), 0x20),
+    Buffer.from('\n%%EOF'),
+  ]);
 
 /** PNG 1x1 hợp lệ. */
 export const pngBuffer = () =>

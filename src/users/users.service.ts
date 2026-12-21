@@ -10,11 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
 import { MailerService } from '@nestjs-modules/mailer';
 import mongoose, { Model } from 'mongoose';
-import {
-  comparePassword as compare,
-  hashPassword as hash,
-  hashPasswordSync as hashSync,
-} from 'src/core/password.util';
+import { comparePassword as compare, hashPassword as hash, hashPasswordSync as hashSync } from 'src/core/password.util';
 import { randomInt } from 'crypto';
 import { StreamChat } from 'stream-chat';
 import { CodeAuthDto, CreateUserDto, RegisterUserDto } from './dto/create-user.dto';
@@ -42,8 +38,17 @@ const DUMMY_HASH = hashSync('dummy-password-for-timing', BCRYPT_ROUNDS);
 /** Thông tin người khác được xem (danh sách chat cần tên, avatar, công ty). */
 const PUBLIC_USER_FIELDS = '_id name avatar company';
 const SELF_FIELDS: (keyof UpdateProfileDto)[] = [
-  'name', 'age', 'gender', 'address', 'phone', 'avatar', 'skills',
-  'experience', 'education', 'expectedSalary', 'cvs',
+  'name',
+  'age',
+  'gender',
+  'address',
+  'phone',
+  'avatar',
+  'skills',
+  'experience',
+  'education',
+  'expectedSalary',
+  'cvs',
 ];
 const ROLE_POPULATE = { path: 'role', select: { name: 1, _id: 1 } };
 
@@ -184,8 +189,7 @@ export class UsersService {
   /** GET /users/:id — chính mình hoặc người có quyền quản lý user: đầy đủ; người khác: tên, avatar, công ty. */
   async findOneForRequester(id: string, requester: IUser) {
     this.assertId(id);
-    const full =
-      requester?._id?.toString() === id || (await this.hasPermission(requester, 'GET', '/api/v1/users'));
+    const full = requester?._id?.toString() === id || (await this.hasPermission(requester, 'GET', '/api/v1/users'));
     const query = this.userModel.findById(id);
     if (full) query.populate(ROLE_POPULATE);
     else query.select(PUBLIC_USER_FIELDS);
@@ -247,7 +251,10 @@ export class UsersService {
         isAdmin(requester) || isHr(requester) || (await this.hasPermission(requester, 'GET', '/api/v1/resumes'));
       if (canConnect) {
         const ids = [...new Set(dto.connected.filter((c) => c !== id))];
-        const existing = await this.userModel.find({ _id: { $in: ids } }).select('_id').lean();
+        const existing = await this.userModel
+          .find({ _id: { $in: ids } })
+          .select('_id')
+          .lean();
         connected = existing.map((u) => u._id.toString());
         if (connected.length) update.$addToSet = { connected: { $each: connected } };
       }
@@ -547,10 +554,7 @@ export class UsersService {
     }
     const update: Record<string, any> = { $set };
     if (Object.keys($unset).length) update.$unset = $unset;
-    const user = await this.userModel
-      .findByIdAndUpdate(userId, update, { new: true })
-      .populate(ROLE_POPULATE)
-      .lean();
+    const user = await this.userModel.findByIdAndUpdate(userId, update, { new: true }).populate(ROLE_POPULATE).lean();
     if (!user) throw new NotFoundException('User not found');
     return user;
   }
@@ -564,7 +568,10 @@ export class UsersService {
     if (!user) throw new NotFoundException('User not found');
     const ids = (user.savedJobs || []).map((j) => j.toString()).reverse();
     if (!ids.length) return [];
-    const alive = await this.jobModel.find({ _id: { $in: ids } }).select('_id').lean();
+    const alive = await this.jobModel
+      .find({ _id: { $in: ids } })
+      .select('_id')
+      .lean();
     const aliveSet = new Set(alive.map((j) => j._id.toString()));
     return ids.filter((idStr) => aliveSet.has(idStr));
   }
@@ -606,10 +613,7 @@ export class UsersService {
 
   async unsaveJob(userId: string, jobId: string) {
     this.assertId(jobId, 'Job không tồn tại');
-    await this.userModel.updateOne(
-      { _id: userId },
-      { $pull: { savedJobs: new mongoose.Types.ObjectId(jobId) } },
-    );
+    await this.userModel.updateOne({ _id: userId }, { $pull: { savedJobs: new mongoose.Types.ObjectId(jobId) } });
     return { jobId, saved: false };
   }
 }

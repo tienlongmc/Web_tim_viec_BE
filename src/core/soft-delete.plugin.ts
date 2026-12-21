@@ -11,14 +11,7 @@ export interface SoftDeleteModel<T> extends Model<T> {
   restore(filter: Record<string, any>): Promise<{ restored: number }>;
 }
 
-const QUERY_HOOKS = [
-  'find',
-  'findOne',
-  'findOneAndUpdate',
-  'countDocuments',
-  'updateOne',
-  'updateMany',
-] as const;
+const QUERY_HOOKS = ['find', 'findOne', 'findOneAndUpdate', 'countDocuments', 'updateOne', 'updateMany'] as const;
 
 export function softDeletePlugin(schema: Schema) {
   if (!schema.path('isDeleted')) {
@@ -54,10 +47,7 @@ export function softDeletePlugin(schema: Schema) {
   };
 
   schema.statics.restore = async function (filter: Record<string, any>) {
-    const res = await this.updateMany(
-      { ...filter, isDeleted: true },
-      { $set: { isDeleted: false, deletedAt: null } },
-    );
+    const res = await this.updateMany({ ...filter, isDeleted: true }, { $set: { isDeleted: false, deletedAt: null } });
     return { restored: res.modifiedCount };
   };
 }

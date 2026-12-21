@@ -107,7 +107,10 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
 
     it('400: _id không hợp lệ / thiếu mã', async () => {
       await request(ctx.server).post('/api/v1/auth/check-code').send({ _id: 'abc', code: '123456' }).expect(400);
-      await request(ctx.server).post('/api/v1/auth/check-code').send({ _id: new Types.ObjectId().toString() }).expect(400);
+      await request(ctx.server)
+        .post('/api/v1/auth/check-code')
+        .send({ _id: new Types.ObjectId().toString() })
+        .expect(400);
     });
 
     it('400: mã sai', async () => {
@@ -142,11 +145,17 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
 
     it('sai 5 lần liên tiếp thì bị khoá 15 phút, kể cả khi nhập đúng', async () => {
       const email = 'khoa@test.vn';
-      await request(ctx.server).post('/api/v1/auth/register').send({ ...REGISTER, email }).expect(201);
+      await request(ctx.server)
+        .post('/api/v1/auth/register')
+        .send({ ...REGISTER, email })
+        .expect(201);
       const doc = await users().findOne({ email });
       const wrong = doc.codeId === '000000' ? '111111' : '000000';
       for (let i = 0; i < 5; i++) {
-        await request(ctx.server).post('/api/v1/auth/check-code').send({ _id: doc._id.toString(), code: wrong }).expect(400);
+        await request(ctx.server)
+          .post('/api/v1/auth/check-code')
+          .send({ _id: doc._id.toString(), code: wrong })
+          .expect(400);
       }
       const res = await request(ctx.server)
         .post('/api/v1/auth/check-code')
@@ -158,7 +167,10 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
 
     it('mã hết hạn bị từ chối; POST /auth/retry-active gửi mã mới dùng được', async () => {
       const email = 'hethan@test.vn';
-      await request(ctx.server).post('/api/v1/auth/register').send({ ...REGISTER, email }).expect(201);
+      await request(ctx.server)
+        .post('/api/v1/auth/register')
+        .send({ ...REGISTER, email })
+        .expect(201);
       const doc = await users().findOne({ email });
       await users().updateOne({ _id: doc._id }, { $set: { codeExpiredAt: new Date(Date.now() - 1000) } });
       const expired = await request(ctx.server)
@@ -168,7 +180,10 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
       expect(expired.body.message).toContain('hết hạn');
 
       const retry = await request(ctx.server).post('/api/v1/auth/retry-active').send({ email }).expect(200);
-      const unknown = await request(ctx.server).post('/api/v1/auth/retry-active').send({ email: 'khongco@test.vn' }).expect(200);
+      const unknown = await request(ctx.server)
+        .post('/api/v1/auth/retry-active')
+        .send({ email: 'khongco@test.vn' })
+        .expect(200);
       expect(retry.body.data.message).toBe(unknown.body.data.message); // không lộ email có tồn tại hay không
       const fresh = await users().findOne({ _id: doc._id });
       expect(fresh.codeId).toMatch(/^\d{6}$/);
@@ -201,7 +216,12 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
       expect(Array.isArray(data.user.permissions)).toBe(true);
       expect(data.user.permissions.length).toBe(base.permissions.length);
       expect(data.user.permissions[0]).toEqual(
-        expect.objectContaining({ _id: expect.any(String), apiPath: expect.any(String), method: expect.any(String), module: expect.any(String) }),
+        expect.objectContaining({
+          _id: expect.any(String),
+          apiPath: expect.any(String),
+          method: expect.any(String),
+          module: expect.any(String),
+        }),
       );
 
       const cookie = (res.headers['set-cookie'] as unknown as string[]).find((c) => c.startsWith('refresh_token='));
@@ -224,10 +244,16 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
     });
 
     it('401: sai mật khẩu, email không tồn tại, thiếu thông tin', async () => {
-      const wrong = await request(ctx.server).post('/api/v1/auth/login').send({ username: 'admin@test.vn', password: 'sai' }).expect(401);
+      const wrong = await request(ctx.server)
+        .post('/api/v1/auth/login')
+        .send({ username: 'admin@test.vn', password: 'sai' })
+        .expect(401);
       expect(wrong.body.message).toBe('Invalid Username/Password !');
       expect(wrong.headers['set-cookie']).toBeUndefined();
-      await request(ctx.server).post('/api/v1/auth/login').send({ username: 'khongco@test.vn', password: PASSWORD }).expect(401);
+      await request(ctx.server)
+        .post('/api/v1/auth/login')
+        .send({ username: 'khongco@test.vn', password: PASSWORD })
+        .expect(401);
       await request(ctx.server).post('/api/v1/auth/login').send({}).expect(401);
       await request(ctx.server).post('/api/v1/auth/login').send({ username: 'admin@test.vn' }).expect(401);
     });
@@ -270,7 +296,10 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
 
     it('200: trả { user } kèm role, permissions, connected', async () => {
       const s = await login(ctx, 'user@test.vn');
-      const res = await request(ctx.server).get('/api/v1/auth/account').set('Authorization', bearer(s.token)).expect(200);
+      const res = await request(ctx.server)
+        .get('/api/v1/auth/account')
+        .set('Authorization', bearer(s.token))
+        .expect(200);
       expect(res.body.data.user).toMatchObject({
         _id: base.users.user.toString(),
         email: 'user@test.vn',
@@ -283,14 +312,28 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
       expect(res.body.data.user.sid).toBeUndefined();
 
       const admin = await login(ctx, 'admin@test.vn');
-      const res2 = await request(ctx.server).get('/api/v1/auth/account').set('Authorization', bearer(admin.token)).expect(200);
+      const res2 = await request(ctx.server)
+        .get('/api/v1/auth/account')
+        .set('Authorization', bearer(admin.token))
+        .expect(200);
       expect(res2.body.data.user.permissions.length).toBe(base.permissions.length);
     });
 
     it('401: tài khoản đã bị xoá nhưng token còn hạn', async () => {
       const id = new Types.ObjectId();
-      await users().insertOne({ _id: id, email: 'tam@test.vn', name: 'tam', password: 'x', role: base.roles.user, isActive: true });
-      const token = ctx.app.get(JwtService).sign({ _id: id.toString(), email: 'tam@test.vn', role: { _id: base.roles.user.toString(), name: 'NORMAL_USER' } });
+      await users().insertOne({
+        _id: id,
+        email: 'tam@test.vn',
+        name: 'tam',
+        password: 'x',
+        role: base.roles.user,
+        isActive: true,
+      });
+      const token = ctx.app.get(JwtService).sign({
+        _id: id.toString(),
+        email: 'tam@test.vn',
+        role: { _id: base.roles.user.toString(), name: 'NORMAL_USER' },
+      });
       await request(ctx.server).get('/api/v1/auth/account').set('Authorization', bearer(token)).expect(200);
       await users().deleteOne({ _id: id });
       await request(ctx.server).get('/api/v1/auth/account').set('Authorization', bearer(token)).expect(401);
@@ -307,7 +350,10 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
     });
 
     it('400: cookie rác => xoá cookie', async () => {
-      const res = await request(ctx.server).get('/api/v1/auth/refresh').set('Cookie', 'refresh_token=abc.def.ghi').expect(400);
+      const res = await request(ctx.server)
+        .get('/api/v1/auth/refresh')
+        .set('Cookie', 'refresh_token=abc.def.ghi')
+        .expect(400);
       const cookie = (res.headers['set-cookie'] as unknown as string[])[0];
       expect(cookie).toMatch(/^refresh_token=;/);
       expect(cookie).toMatch(/Expires=Thu, 01 Jan 1970/);
@@ -331,7 +377,10 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
       });
       expect(res.body.data.user.permissions.length).toBeGreaterThan(0);
       // access token mới dùng được
-      await request(ctx.server).get('/api/v1/auth/account').set('Authorization', bearer(res.body.data.access_token)).expect(200);
+      await request(ctx.server)
+        .get('/api/v1/auth/account')
+        .set('Authorization', bearer(res.body.data.access_token))
+        .expect(200);
     });
 
     it('token vừa cấp (< 10 giây) không bị xoay: cookie giữ nguyên', async () => {
@@ -405,14 +454,20 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
       expect(tokens.verifyRefresh(legacy).sid).toBeUndefined();
       await users().updateOne({ _id: base.users.viewer }, { $set: { refreshToken: legacy } });
 
-      const res = await request(ctx.server).get('/api/v1/auth/refresh').set('Cookie', `refresh_token=${legacy}`).expect(200);
+      const res = await request(ctx.server)
+        .get('/api/v1/auth/refresh')
+        .set('Cookie', `refresh_token=${legacy}`)
+        .expect(200);
       expect(res.body.data.user.email).toBe('viewer@test.vn');
       const after = await users().findOne({ _id: base.users.viewer });
       expect(after.refreshToken).toBeUndefined();
       expect(after.refreshSessions).toHaveLength(1);
       // token cũ không dùng lại được nữa, cookie mới thì được
       await request(ctx.server).get('/api/v1/auth/refresh').set('Cookie', `refresh_token=${legacy}`).expect(400);
-      await request(ctx.server).get('/api/v1/auth/refresh').set('Cookie', cookieHeader(res.headers['set-cookie'] as any)).expect(200);
+      await request(ctx.server)
+        .get('/api/v1/auth/refresh')
+        .set('Cookie', cookieHeader(res.headers['set-cookie'] as any))
+        .expect(200);
     });
 
     it('400: token dạng cũ không khớp DB', async () => {
@@ -425,7 +480,14 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
 
     it('400: tài khoản bị khoá (isActive=false) hoặc đã xoá', async () => {
       const id = new Types.ObjectId();
-      await users().insertOne({ _id: id, email: 'tam2@test.vn', name: 'tam2', password: (await users().findOne({ _id: base.users.user })).password, role: base.roles.user, isActive: true });
+      await users().insertOne({
+        _id: id,
+        email: 'tam2@test.vn',
+        name: 'tam2',
+        password: (await users().findOne({ _id: base.users.user })).password,
+        role: base.roles.user,
+        isActive: true,
+      });
       const s = await login(ctx, 'tam2@test.vn');
       await users().updateOne({ _id: id }, { $set: { isActive: false } });
       await request(ctx.server).get('/api/v1/auth/refresh').set('Cookie', s.cookieHeader).expect(400);
@@ -471,9 +533,15 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
   describe('POST /api/v1/auth/forgot-password + reset-password', () => {
     it('200 cho cả email có và không tồn tại (không lộ email); chỉ email có thật mới được gửi mã', async () => {
       sendMail.mockClear();
-      const unknown = await request(ctx.server).post('/api/v1/auth/forgot-password').send({ email: 'khongco@test.vn' }).expect(200);
+      const unknown = await request(ctx.server)
+        .post('/api/v1/auth/forgot-password')
+        .send({ email: 'khongco@test.vn' })
+        .expect(200);
       expect(sendMail).not.toHaveBeenCalled();
-      const known = await request(ctx.server).post('/api/v1/auth/forgot-password').send({ email: 'user2@test.vn' }).expect(200);
+      const known = await request(ctx.server)
+        .post('/api/v1/auth/forgot-password')
+        .send({ email: 'user2@test.vn' })
+        .expect(200);
       expect(known.body.data.message).toBe(unknown.body.data.message);
       expect(sendMail).toHaveBeenCalledTimes(1);
       expect(lastMailContext().activationCode).toMatch(/^\d{6}$/);
@@ -485,8 +553,14 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
 
     it('400: email sai định dạng, mã không đủ 6 số, mật khẩu ngắn', async () => {
       await request(ctx.server).post('/api/v1/auth/forgot-password').send({ email: 'sai' }).expect(400);
-      await request(ctx.server).post('/api/v1/auth/reset-password').send({ email: 'user2@test.vn', code: '12', password: 'matkhaumoi' }).expect(400);
-      await request(ctx.server).post('/api/v1/auth/reset-password').send({ email: 'user2@test.vn', code: '123456', password: '123' }).expect(400);
+      await request(ctx.server)
+        .post('/api/v1/auth/reset-password')
+        .send({ email: 'user2@test.vn', code: '12', password: 'matkhaumoi' })
+        .expect(400);
+      await request(ctx.server)
+        .post('/api/v1/auth/reset-password')
+        .send({ email: 'user2@test.vn', code: '123456', password: '123' })
+        .expect(400);
     });
 
     it('400: mã sai; 200: mã đúng => đổi mật khẩu, đăng xuất mọi thiết bị, mã không dùng lại được', async () => {
@@ -495,23 +569,41 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
       const code = lastMailContext().activationCode;
       const wrong = code === '000000' ? '111111' : '000000';
 
-      await request(ctx.server).post('/api/v1/auth/reset-password').send({ email: 'user2@test.vn', code: wrong, password: 'matkhaumoi' }).expect(400);
-      await request(ctx.server).post('/api/v1/auth/reset-password').send({ email: 'khongco@test.vn', code, password: 'matkhaumoi' }).expect(400);
+      await request(ctx.server)
+        .post('/api/v1/auth/reset-password')
+        .send({ email: 'user2@test.vn', code: wrong, password: 'matkhaumoi' })
+        .expect(400);
+      await request(ctx.server)
+        .post('/api/v1/auth/reset-password')
+        .send({ email: 'khongco@test.vn', code, password: 'matkhaumoi' })
+        .expect(400);
 
-      const ok = await request(ctx.server).post('/api/v1/auth/reset-password').send({ email: 'user2@test.vn', code, password: 'matkhaumoi' }).expect(200);
+      const ok = await request(ctx.server)
+        .post('/api/v1/auth/reset-password')
+        .send({ email: 'user2@test.vn', code, password: 'matkhaumoi' })
+        .expect(200);
       expect(ok.body.data.message).toContain('thành công');
 
-      await request(ctx.server).post('/api/v1/auth/login').send({ username: 'user2@test.vn', password: PASSWORD }).expect(401);
+      await request(ctx.server)
+        .post('/api/v1/auth/login')
+        .send({ username: 'user2@test.vn', password: PASSWORD })
+        .expect(401);
       await login(ctx, 'user2@test.vn', 'matkhaumoi');
       await request(ctx.server).get('/api/v1/auth/refresh').set('Cookie', before.cookieHeader).expect(400);
-      await request(ctx.server).post('/api/v1/auth/reset-password').send({ email: 'user2@test.vn', code, password: 'matkhaukhac' }).expect(400);
+      await request(ctx.server)
+        .post('/api/v1/auth/reset-password')
+        .send({ email: 'user2@test.vn', code, password: 'matkhaukhac' })
+        .expect(400);
     });
 
     it('mã đặt lại hết hạn sau 15 phút', async () => {
       await request(ctx.server).post('/api/v1/auth/forgot-password').send({ email: 'user2@test.vn' }).expect(200);
       const code = lastMailContext().activationCode;
       await users().updateOne({ _id: base.users.user2 }, { $set: { resetCodeExpiredAt: new Date(Date.now() - 1000) } });
-      await request(ctx.server).post('/api/v1/auth/reset-password').send({ email: 'user2@test.vn', code, password: 'matkhaumoi2' }).expect(400);
+      await request(ctx.server)
+        .post('/api/v1/auth/reset-password')
+        .send({ email: 'user2@test.vn', code, password: 'matkhaumoi2' })
+        .expect(400);
     });
   });
 
@@ -548,8 +640,14 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
     });
 
     it('dev: SameSite=Lax, không Secure; SameSite=None luôn ép Secure', () => {
-      expect(make({ NODE_ENV: 'development' }).cookieOptions()).toMatchObject({ httpOnly: true, secure: false, sameSite: 'lax' });
-      expect(make({ NODE_ENV: 'development', COOKIE_SAMESITE: 'none', COOKIE_SECURE: 'false' }).cookieOptions()).toMatchObject({
+      expect(make({ NODE_ENV: 'development' }).cookieOptions()).toMatchObject({
+        httpOnly: true,
+        secure: false,
+        sameSite: 'lax',
+      });
+      expect(
+        make({ NODE_ENV: 'development', COOKIE_SAMESITE: 'none', COOKIE_SECURE: 'false' }).cookieOptions(),
+      ).toMatchObject({
         secure: true,
         sameSite: 'none',
       });

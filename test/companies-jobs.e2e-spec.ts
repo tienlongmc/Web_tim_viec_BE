@@ -67,7 +67,9 @@ describe('Companies & Jobs', () => {
       const res = await request(ctx.server).get('/api/v1/companies').query({ name: '/ty A/i' }).expect(200);
       expect(res.body.data.result.map((c: any) => c.name)).toEqual(['Công ty A']);
       await request(ctx.server).get('/api/v1/companies').query({ name: '/(((+/i' }).expect(200);
-      await request(ctx.server).get('/api/v1/companies?name[$where]=1').expect((r) => expect(r.status).toBeLessThan(500));
+      await request(ctx.server)
+        .get('/api/v1/companies?name[$where]=1')
+        .expect((r) => expect(r.status).toBeLessThan(500));
     });
 
     it('GET /companies/:id: 200; 404 khi không tồn tại hoặc id sai', async () => {
@@ -79,7 +81,11 @@ describe('Companies & Jobs', () => {
 
     it('POST /companies: 401 khách, 403 ứng viên, 400 dữ liệu sai / trường lạ, 201 admin', async () => {
       await request(ctx.server).post('/api/v1/companies').send(company()).expect(401);
-      await request(ctx.server).post('/api/v1/companies').set('Authorization', bearer(user.token)).send(company()).expect(403);
+      await request(ctx.server)
+        .post('/api/v1/companies')
+        .set('Authorization', bearer(user.token))
+        .send(company())
+        .expect(403);
       const bad = await request(ctx.server)
         .post('/api/v1/companies')
         .set('Authorization', bearer(admin.token))
@@ -91,7 +97,11 @@ describe('Companies & Jobs', () => {
         .set('Authorization', bearer(admin.token))
         .send(company({ isDeleted: true }))
         .expect(400);
-      const res = await request(ctx.server).post('/api/v1/companies').set('Authorization', bearer(admin.token)).send(company()).expect(201);
+      const res = await request(ctx.server)
+        .post('/api/v1/companies')
+        .set('Authorization', bearer(admin.token))
+        .send(company())
+        .expect(201);
       expect(res.body.data._id).toMatch(/^[0-9a-f]{24}$/);
       const list = await request(ctx.server).get('/api/v1/companies').expect(200);
       expect(list.body.data.meta.total).toBe(3); // cache danh sách được xoá sau khi tạo
@@ -125,7 +135,11 @@ describe('Companies & Jobs', () => {
     });
 
     it('DELETE /companies/:id: xoá mềm, sau đó 404; 403 ứng viên', async () => {
-      const created = await request(ctx.server).post('/api/v1/companies').set('Authorization', bearer(admin.token)).send(company()).expect(201);
+      const created = await request(ctx.server)
+        .post('/api/v1/companies')
+        .set('Authorization', bearer(admin.token))
+        .send(company())
+        .expect(201);
       const id = created.body.data._id;
       await request(ctx.server).delete(`/api/v1/companies/${id}`).set('Authorization', bearer(user.token)).expect(403);
       await request(ctx.server).delete(`/api/v1/companies/${id}`).set('Authorization', bearer(admin.token)).expect(200);
@@ -144,10 +158,20 @@ describe('Companies & Jobs', () => {
 
     beforeAll(async () => {
       await ctx.conn.db.collection('jobs').deleteMany({});
-      openJob = await insertJob(ctx, base.companies.a, { name: 'ReactJS Developer', skills: ['REACT.JS'], location: 'HOCHIMINH', salary: 30000000 });
+      openJob = await insertJob(ctx, base.companies.a, {
+        name: 'ReactJS Developer',
+        skills: ['REACT.JS'],
+        location: 'HOCHIMINH',
+        salary: 30000000,
+      });
       closedJob = await insertJob(ctx, base.companies.a, { name: 'Closed Job', isActive: false });
       expiredJob = await insertJob(ctx, base.companies.b, { name: 'Expired Job', endDate: new Date(Date.now() - DAY) });
-      await insertJob(ctx, base.companies.b, { name: 'Java Dev toàn quốc', skills: ['JAVA'], location: 'ALL', salary: 15000000 });
+      await insertJob(ctx, base.companies.b, {
+        name: 'Java Dev toàn quốc',
+        skills: ['JAVA'],
+        location: 'ALL',
+        salary: 15000000,
+      });
       ctx.cache.invalidate('');
     });
 
@@ -166,7 +190,10 @@ describe('Companies & Jobs', () => {
       expect(a.body.data.meta.total).toBe(4);
       const h = await request(ctx.server).get('/api/v1/jobs').set('Authorization', bearer(hr.token)).expect(200);
       expect(h.body.data.meta.total).toBe(4);
-      const p = await request(ctx.server).get('/api/v1/jobs?scope=public').set('Authorization', bearer(admin.token)).expect(200);
+      const p = await request(ctx.server)
+        .get('/api/v1/jobs?scope=public')
+        .set('Authorization', bearer(admin.token))
+        .expect(200);
       expect(p.body.data.meta.total).toBe(2);
       const u = await request(ctx.server).get('/api/v1/jobs').set('Authorization', bearer(user.token)).expect(200);
       expect(u.body.data.meta.total).toBe(2);
@@ -207,13 +234,25 @@ describe('Companies & Jobs', () => {
     });
 
     it('POST /jobs/search (trang chủ FE): kỹ năng, địa điểm (job ALL khớp mọi nơi), từ khoá; 400 dữ liệu sai', async () => {
-      const r1 = await request(ctx.server).post('/api/v1/jobs/search').send({ skills: ['JAVA'] }).expect(201);
+      const r1 = await request(ctx.server)
+        .post('/api/v1/jobs/search')
+        .send({ skills: ['JAVA'] })
+        .expect(201);
       expect(r1.body.data.map((j: any) => j.name)).toEqual(['Java Dev toàn quốc']);
-      const r2 = await request(ctx.server).post('/api/v1/jobs/search').send({ location: ['DANANG'] }).expect(201);
+      const r2 = await request(ctx.server)
+        .post('/api/v1/jobs/search')
+        .send({ location: ['DANANG'] })
+        .expect(201);
       expect(r2.body.data.map((j: any) => j.name)).toEqual(['Java Dev toàn quốc']);
-      const r3 = await request(ctx.server).post('/api/v1/jobs/search').send({ search: 'react', location: 'HOCHIMINH' }).expect(201);
+      const r3 = await request(ctx.server)
+        .post('/api/v1/jobs/search')
+        .send({ search: 'react', location: 'HOCHIMINH' })
+        .expect(201);
       expect(r3.body.data.map((j: any) => j.name)).toContain('ReactJS Developer');
-      await request(ctx.server).post('/api/v1/jobs/search').send({ skills: [{ $gt: '' }] }).expect(400);
+      await request(ctx.server)
+        .post('/api/v1/jobs/search')
+        .send({ skills: [{ $gt: '' }] })
+        .expect(400);
     });
 
     it('POST /jobs: 401/403/400; HR chỉ đăng cho công ty mình; 201 tạo slug', async () => {
@@ -234,7 +273,11 @@ describe('Companies & Jobs', () => {
         .set('Authorization', bearer(hr.token))
         .send(job({ company: { _id: base.companies.b.toString(), name: 'Công ty B' } }))
         .expect(403);
-      const res = await request(ctx.server).post('/api/v1/jobs').set('Authorization', bearer(hr.token)).send(job()).expect(201);
+      const res = await request(ctx.server)
+        .post('/api/v1/jobs')
+        .set('Authorization', bearer(hr.token))
+        .send(job())
+        .expect(201);
       const doc = await ctx.conn.db.collection('jobs').findOne({ _id: new Types.ObjectId(res.body.data._id) });
       expect(doc.slug).toBe('backend-developer-nestjs');
       expect(doc.createdBy.email).toBe('hr@test.vn');
@@ -269,11 +312,23 @@ describe('Companies & Jobs', () => {
     });
 
     it('DELETE /jobs/:id: HR công ty khác 403; xoá mềm rồi 404', async () => {
-      await request(ctx.server).delete(`/api/v1/jobs/${openJob._id}`).set('Authorization', bearer(hr2.token)).expect(403);
-      await request(ctx.server).delete(`/api/v1/jobs/${openJob._id}`).set('Authorization', bearer(user.token)).expect(403);
-      await request(ctx.server).delete(`/api/v1/jobs/${openJob._id}`).set('Authorization', bearer(hr.token)).expect(200);
+      await request(ctx.server)
+        .delete(`/api/v1/jobs/${openJob._id}`)
+        .set('Authorization', bearer(hr2.token))
+        .expect(403);
+      await request(ctx.server)
+        .delete(`/api/v1/jobs/${openJob._id}`)
+        .set('Authorization', bearer(user.token))
+        .expect(403);
+      await request(ctx.server)
+        .delete(`/api/v1/jobs/${openJob._id}`)
+        .set('Authorization', bearer(hr.token))
+        .expect(200);
       await request(ctx.server).get(`/api/v1/jobs/${openJob._id}`).expect(404);
-      await request(ctx.server).delete(`/api/v1/jobs/${openJob._id}`).set('Authorization', bearer(hr.token)).expect(404);
+      await request(ctx.server)
+        .delete(`/api/v1/jobs/${openJob._id}`)
+        .set('Authorization', bearer(hr.token))
+        .expect(404);
     });
   });
 });
