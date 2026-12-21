@@ -17,16 +17,16 @@ export class Role {
   isActive: boolean;
 
   @Prop({ type: [mongoose.Schema.Types.ObjectId], ref: Permission.name })
-  permissions: Permission[];
+  permissions: (mongoose.Types.ObjectId | Permission)[];
 
   @Prop({ type: Object })
-  createdBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
+  createdBy: { _id: mongoose.Types.ObjectId | string; email: string };
 
   @Prop({ type: Object })
-  updatedBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
+  updatedBy: { _id: mongoose.Types.ObjectId | string; email: string };
 
   @Prop({ type: Object })
-  deletedBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
+  deletedBy: { _id: mongoose.Types.ObjectId | string; email: string };
 
   @Prop()
   createdAt: Date;

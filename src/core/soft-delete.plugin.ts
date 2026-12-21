@@ -29,22 +29,20 @@ export function softDeletePlugin(schema: Schema) {
   }
 
   for (const hook of QUERY_HOOKS) {
-    schema.pre(hook as any, function (this: any, next: () => void) {
+    schema.pre(hook as any, function (this: any) {
       const opts = this.getOptions ? this.getOptions() : {};
       const cond = this.getFilter ? this.getFilter() : {};
       if (!opts.withDeleted && !Object.prototype.hasOwnProperty.call(cond, 'isDeleted')) {
         this.where({ isDeleted: { $ne: true } });
       }
-      next();
     });
   }
 
-  schema.pre('aggregate', function (this: any, next: () => void) {
+  schema.pre('aggregate', function (this: any) {
     const opts = this.options || {};
     if (!opts.withDeleted) {
       this.pipeline().unshift({ $match: { isDeleted: { $ne: true } } });
     }
-    next();
   });
 
   schema.statics.softDelete = async function (filter: Record<string, any>) {

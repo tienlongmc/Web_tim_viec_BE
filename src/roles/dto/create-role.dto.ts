@@ -19,5 +19,5 @@ export class CreateRoleDto {
   @IsNotEmpty({ message: 'permissions không được để trống' })
   @IsMongoId({ each: true, message: 'permissions phải là kiểu mongoId' })
   @IsArray({ message: 'permissions phải là kiểu array' })
-  permissions: mongoose.Schema.Types.ObjectId[];
+  permissions: mongoose.Types.ObjectId[];
 }
