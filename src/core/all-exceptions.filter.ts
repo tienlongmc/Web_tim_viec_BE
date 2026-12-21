@@ -1,11 +1,4 @@
-import {
-  ArgumentsHost,
-  Catch,
-  ExceptionFilter,
-  HttpException,
-  HttpStatus,
-  Logger,
-} from '@nestjs/common';
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 
@@ -67,7 +60,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (status >= 500) {
       // Chỉ log method + path (bỏ query để không lộ token/mã). Stack chỉ ghi ở log server, không trả ra ngoài.
       const line = `${req.method} ${req.path} -> ${status}: ${exception?.message}`;
-      if (exception instanceof HttpException) this.logger.warn(line); // lỗi 5xx chủ động (503 chưa cấu hình...)
+      if (exception instanceof HttpException) this.logger.warn(line);
+      // lỗi 5xx chủ động (503 chưa cấu hình...)
       else this.logger.error(line, exception?.stack);
     }
 

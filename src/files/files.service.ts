@@ -61,12 +61,12 @@ export class FilesService {
 
   async save(file: Express.Multer.File, folderHeader?: string) {
     if (!file || !file.buffer) throw new BadRequestException('Thiếu file (field "fileUpload")');
-    const folder = String(folderHeader || '').trim().toLowerCase();
+    const folder = String(folderHeader || '')
+      .trim()
+      .toLowerCase();
     const rule = UPLOAD_FOLDERS[folder];
     if (!rule) {
-      throw new BadRequestException(
-        `folder_type không hợp lệ. Cho phép: ${Object.keys(UPLOAD_FOLDERS).join(', ')}`,
-      );
+      throw new BadRequestException(`folder_type không hợp lệ. Cho phép: ${Object.keys(UPLOAD_FOLDERS).join(', ')}`);
     }
     if (file.size > rule.maxBytes) {
       throw new PayloadTooLargeException(`File vượt quá ${Math.round(rule.maxBytes / 1024 / 1024)}MB`);

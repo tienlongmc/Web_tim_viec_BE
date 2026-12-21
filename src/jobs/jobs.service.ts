@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose from 'mongoose';
 import { CreateJobDto, SearchJobDto } from './dto/create-job.dto';
@@ -154,7 +149,9 @@ export class JobsService {
 
   /** Gợi ý khi gõ tìm kiếm: tên job chứa từ khoá, không trùng tên, tối đa 10. */
   async suggest(keyword?: string) {
-    const kw = String(keyword ?? '').trim().slice(0, 50);
+    const kw = String(keyword ?? '')
+      .trim()
+      .slice(0, 50);
     if (!kw) return [];
     return this.cache.wrap(`jobs:suggest:${kw.toLowerCase()}`, async () => {
       const query = () =>
@@ -174,7 +171,9 @@ export class JobsService {
       const seen = new Set<string>();
       const out: typeof rows = [];
       for (const r of rows) {
-        const key = String(r.name || '').trim().toLowerCase();
+        const key = String(r.name || '')
+          .trim()
+          .toLowerCase();
         if (!key || seen.has(key)) continue;
         seen.add(key);
         out.push(r);

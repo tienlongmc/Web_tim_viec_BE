@@ -9,11 +9,7 @@ import { RolesModule } from 'src/roles/roles.module';
 @Module({
   controllers: [ResumesController],
   providers: [ResumesService],
-  imports: [
-    JobsModule,
-    RolesModule,
-    MongooseModule.forFeature([{ name: Resume.name, schema: ResumeSchema }]),
-  ],
+  imports: [JobsModule, RolesModule, MongooseModule.forFeature([{ name: Resume.name, schema: ResumeSchema }])],
   exports: [MongooseModule],
 })
 export class ResumesModule {}

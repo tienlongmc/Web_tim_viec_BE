@@ -103,11 +103,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Cấp access token mới từ cookie refresh_token (xoay vòng). Lỗi trả 400' })
   @ResponseMessage('Get User by refresh_token')
   handleRefreshToken(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    return this.authService.processNewToken(
-      request.cookies?.[REFRESH_COOKIE],
-      response,
-      request.headers['user-agent'],
-    );
+    return this.authService.processNewToken(request.cookies?.[REFRESH_COOKIE], response, request.headers['user-agent']);
   }
 
   /** Tên cũ của /auth/refresh, giữ để tương thích. */
@@ -117,11 +113,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Giống /auth/refresh (đường dẫn cũ)', deprecated: true })
   @ResponseMessage('Get User by refresh_token')
   getAccessToken(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    return this.authService.processNewToken(
-      request.cookies?.[REFRESH_COOKIE],
-      response,
-      request.headers['user-agent'],
-    );
+    return this.authService.processNewToken(request.cookies?.[REFRESH_COOKIE], response, request.headers['user-agent']);
   }
 
   @Public()
@@ -129,11 +121,7 @@ export class AuthController {
   @Post('/logout')
   @ApiOperation({ summary: 'Đăng xuất thiết bị hiện tại: huỷ phiên và xoá cookie' })
   @ResponseMessage('logout')
-  handleLogout(
-    @User() user: IUser,
-    @Req() request: Request,
-    @Res({ passthrough: true }) response: Response,
-  ) {
+  handleLogout(@User() user: IUser, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     return this.authService.logout(response, user, request.cookies?.[REFRESH_COOKIE]);
   }
 

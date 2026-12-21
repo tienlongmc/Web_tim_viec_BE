@@ -10,7 +10,12 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(username: string, password: string): Promise<any> {
-    if (typeof username !== 'string' || typeof password !== 'string' || username.length > 254 || password.length > 200) {
+    if (
+      typeof username !== 'string' ||
+      typeof password !== 'string' ||
+      username.length > 254 ||
+      password.length > 200
+    ) {
       throw new UnauthorizedException('Invalid Username/Password !');
     }
     const user = await this.authService.validateUser(username, password);

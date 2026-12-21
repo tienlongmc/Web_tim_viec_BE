@@ -39,7 +39,11 @@ export class MailService {
     try {
       const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
       const siteUrl = (this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000').replace(/\/+$/, '');
-      const cursor = this.subscriberModel.find({ 'skills.0': { $exists: true } }).select('email name skills').lean().cursor();
+      const cursor = this.subscriberModel
+        .find({ 'skills.0': { $exists: true } })
+        .select('email name skills')
+        .lean()
+        .cursor();
       for await (const sub of cursor) {
         const jobs = await this.jobModel
           .find({

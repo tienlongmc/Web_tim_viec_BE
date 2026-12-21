@@ -13,9 +13,7 @@ import { BadRequestException } from '@nestjs/common';
  *  - pageSize bị giới hạn (mặc định tối đa 100)
  */
 
-const ALLOWED_OPERATORS = new Set([
-  '$eq', '$ne', '$gt', '$gte', '$lt', '$lte', '$in', '$nin', '$exists', '$not',
-]);
+const ALLOWED_OPERATORS = new Set(['$eq', '$ne', '$gt', '$gte', '$lt', '$lte', '$in', '$nin', '$exists', '$not']);
 
 /** Trường không bao giờ được lọc / sắp xếp / chọn từ query string. */
 const ALWAYS_FORBIDDEN = [

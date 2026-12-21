@@ -49,49 +49,79 @@ export class UpdateProfileDto {
   static readonly stripUnknown: boolean = true;
 
   @ApiPropertyOptional()
-  @IsOptional() @IsString() @IsNotEmpty({ message: 'Tên không được để trống' }) @MaxLength(100)
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty({ message: 'Tên không được để trống' })
+  @MaxLength(100)
   name?: string;
 
   @ApiPropertyOptional()
   @Transform(emptyToUndefined)
-  @IsOptional() @Type(() => Number) @IsInt({ message: 'Tuổi phải là số nguyên' }) @Min(0) @Max(150)
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Tuổi phải là số nguyên' })
+  @Min(0)
+  @Max(150)
   age?: number;
 
   @ApiPropertyOptional()
-  @IsOptional() @IsString() @MaxLength(20)
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
   gender?: string;
 
   @ApiPropertyOptional()
-  @IsOptional() @IsString() @MaxLength(300)
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
   address?: string;
 
   @ApiPropertyOptional()
-  @IsOptional() @IsString() @MaxLength(20)
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
   phone?: string;
 
   @ApiPropertyOptional()
-  @IsOptional() @IsString() @MaxLength(500)
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
   avatar?: string;
 
   @ApiPropertyOptional({ type: [String] })
-  @IsOptional() @IsArray() @ArrayMaxSize(50) @IsString({ each: true }) @MaxLength(50, { each: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(50, { each: true })
   skills?: string[];
 
   @ApiPropertyOptional()
-  @IsOptional() @IsString() @MaxLength(10000)
+  @IsOptional()
+  @IsString()
+  @MaxLength(10000)
   experience?: string;
 
   @ApiPropertyOptional()
-  @IsOptional() @IsString() @MaxLength(5000)
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
   education?: string;
 
   @ApiPropertyOptional()
   @Transform(emptyToUndefined)
-  @IsOptional() @Type(() => Number) @IsNumber({}, { message: 'Mức lương mong muốn phải là số' }) @Min(0)
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: 'Mức lương mong muốn phải là số' })
+  @Min(0)
   expectedSalary?: number;
 
   @ApiPropertyOptional({ type: [UserCvDto] })
-  @IsOptional() @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => UserCvDto)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => UserCvDto)
   cvs?: UserCvDto[];
 }
 
@@ -109,7 +139,9 @@ export class UpdateUserDto extends UpdateProfileDto {
 
   @ApiPropertyOptional()
   @Transform(emptyToUndefined)
-  @IsOptional() @IsEmail({}, { message: 'Email không hợp lệ' }) @MaxLength(254)
+  @IsOptional()
+  @IsEmail({}, { message: 'Email không hợp lệ' })
+  @MaxLength(254)
   email?: string;
 
   @ApiPropertyOptional({ description: 'Id của role (chỉ quản trị đổi được)' })
@@ -117,7 +149,8 @@ export class UpdateUserDto extends UpdateProfileDto {
     const v = value && typeof value === 'object' ? value._id : value;
     return v === '' || v === null ? undefined : v;
   })
-  @IsOptional() @IsMongoId({ message: 'Role phải là kiểu mongoId' })
+  @IsOptional()
+  @IsMongoId({ message: 'Role phải là kiểu mongoId' })
   role?: string;
 
   @ApiPropertyOptional({ type: CompanyRefDto, description: 'null = gỡ công ty (chỉ quản trị đổi được)' })
@@ -127,20 +160,29 @@ export class UpdateUserDto extends UpdateProfileDto {
     // company rỗng ({_id: '', name: ''}) từ state mặc định của FE => coi như không gửi
     return isObjectId(value._id) ? value : undefined;
   })
-  @IsOptional() @IsObject() @ValidateNested() @Type(() => CompanyRefDto)
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => CompanyRefDto)
   company?: CompanyRefDto | null;
 
   /** Quản trị đặt lại mật khẩu cho user (bỏ trống = giữ nguyên). */
   @ApiPropertyOptional()
   @Transform(emptyToUndefined)
-  @IsOptional() @IsString() @MinLength(6, { message: 'Password tối thiểu 6 ký tự' }) @MaxLength(72)
+  @IsOptional()
+  @IsString()
+  @MinLength(6, { message: 'Password tối thiểu 6 ký tự' })
+  @MaxLength(72)
   password?: string;
 
   @ApiPropertyOptional({ type: [String], description: 'HR thêm ứng viên vào danh sách chat của mình' })
   @Transform(({ value }) =>
     Array.isArray(value) ? value.map((v) => (v && typeof v === 'object' ? String(v._id ?? '') : v)) : value,
   )
-  @IsOptional() @IsArray() @ArrayMaxSize(200) @IsMongoId({ each: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsMongoId({ each: true })
   connected?: string[];
 }
 

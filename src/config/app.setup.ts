@@ -33,10 +33,7 @@ export function buildCorsOriginChecker(list: string[], isProd: boolean) {
   const exact = new Set(list.filter((o) => !o.includes('*')).map((o) => o.toLowerCase()));
   const patterns = list
     .filter((o) => o.includes('*'))
-    .map(
-      (o) =>
-        new RegExp('^' + o.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[a-z0-9-]+') + '$', 'i'),
-    );
+    .map((o) => new RegExp('^' + o.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[a-z0-9-]+') + '$', 'i'));
   return (origin: string | undefined): boolean => {
     // Không có header Origin (curl, server gọi server, health check): CORS không áp dụng
     if (!origin) return true;

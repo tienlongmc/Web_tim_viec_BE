@@ -202,8 +202,7 @@ export class AuthService {
     }
 
     const inGrace =
-      payload.n === session.n - 1 &&
-      Date.now() - new Date(session.rotatedAt).getTime() <= this.tokens.reuseGraceMs();
+      payload.n === session.n - 1 && Date.now() - new Date(session.rotatedAt).getTime() <= this.tokens.reuseGraceMs();
     if (inGrace || payload.n === session.n) {
       this.setRefreshCookie(response, userId, session); // hội tụ về token hiện hành
       return this.buildUserResponse(user, session.sid);

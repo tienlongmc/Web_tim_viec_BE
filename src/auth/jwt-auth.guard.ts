@@ -1,10 +1,4 @@
-import {
-  ExecutionContext,
-  ForbiddenException,
-  Injectable,
-  Logger,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ExecutionContext, ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import { IS_PUBLIC_KEY, IS_PUBLIC_PERMISSION, IS_VIEWER_AWARE } from 'src/decorator/customize';
@@ -28,11 +22,7 @@ const MSG_401 = 'Token không hợp lệ hoặc không có token ở Bearer toke
 export class JwtAuthGuard extends AuthGuard('jwt') {
   private readonly logger = new Logger(JwtAuthGuard.name);
 
-  constructor(
-    private reflector: Reflector,
-    private rolesService: RolesService,
-    private tokens: TokenService,
-  ) {
+  constructor(private reflector: Reflector, private rolesService: RolesService, private tokens: TokenService) {
     super();
   }
 
@@ -67,11 +57,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     await super.canActivate(context); // ném 401 nếu thiếu/sai token
 
     const user = request.user;
-    if (
-      this.meta(IS_PUBLIC_PERMISSION, context) ||
-      isAdmin(user) ||
-      process.env.PERMISSION_CHECK_ENABLED === 'false'
-    ) {
+    if (this.meta(IS_PUBLIC_PERMISSION, context) || isAdmin(user) || process.env.PERMISSION_CHECK_ENABLED === 'false') {
       return true;
     }
 

@@ -127,7 +127,8 @@ describe('Files & Resumes', () => {
 
     it('POST /resumes: 401 khách; 400 url chứa đường dẫn / jobId sai / job đóng hoặc hết hạn; 404 job không tồn tại', async () => {
       await request(ctx.server).post('/api/v1/resumes').send({ url: 'cv.pdf', jobId: jobB._id.toString() }).expect(401);
-      const send = (body: any) => request(ctx.server).post('/api/v1/resumes').set('Authorization', bearer(user2.token)).send(body);
+      const send = (body: any) =>
+        request(ctx.server).post('/api/v1/resumes').set('Authorization', bearer(user2.token)).send(body);
       await send({ url: '../../etc/passwd', jobId: jobB._id.toString() }).expect(400);
       await send({ url: 'cv.pdf', jobId: 'abc' }).expect(400);
       await send({ url: 'cv.pdf' }).expect(400);
@@ -140,16 +141,28 @@ describe('Files & Resumes', () => {
     });
 
     it('POST /resumes/by-user (FE cũ) và GET /resumes/by-user (phân trang): chỉ hồ sơ của mình, có tên job/công ty', async () => {
-      const a = await request(ctx.server).post('/api/v1/resumes/by-user').set('Authorization', bearer(user.token)).expect(201);
+      const a = await request(ctx.server)
+        .post('/api/v1/resumes/by-user')
+        .set('Authorization', bearer(user.token))
+        .expect(201);
       expect(a.body.data).toHaveLength(1);
       expect(a.body.data[0].jobId.name).toBe('Job A');
       expect(a.body.data[0].companyId.name).toBe('Công ty A');
-      const b = await request(ctx.server).get('/api/v1/resumes/by-user?current=1&pageSize=5').set('Authorization', bearer(user.token)).expect(200);
+      const b = await request(ctx.server)
+        .get('/api/v1/resumes/by-user?current=1&pageSize=5')
+        .set('Authorization', bearer(user.token))
+        .expect(200);
       expect(b.body.data.meta.total).toBe(1);
-      const c = await request(ctx.server).get('/api/v1/resumes/by-user').set('Authorization', bearer(user2.token)).expect(200);
+      const c = await request(ctx.server)
+        .get('/api/v1/resumes/by-user')
+        .set('Authorization', bearer(user2.token))
+        .expect(200);
       expect(c.body.data.meta.total).toBe(0);
       await request(ctx.server).get('/api/v1/resumes/by-user').expect(401);
-      await request(ctx.server).get('/api/v1/resumes/by-user?jobId=xyz').set('Authorization', bearer(user.token)).expect(400);
+      await request(ctx.server)
+        .get('/api/v1/resumes/by-user?jobId=xyz')
+        .set('Authorization', bearer(user.token))
+        .expect(400);
     });
 
     it('GET /resumes: admin thấy tất cả; HR chỉ thấy công ty mình; ứng viên 403; khách 401', async () => {
@@ -158,7 +171,10 @@ describe('Files & Resumes', () => {
         .set('Authorization', bearer(user2.token))
         .send({ url: 'cv2.pdf', jobId: jobB._id.toString() })
         .expect(201);
-      const a = await request(ctx.server).get('/api/v1/resumes?populate=companyId,jobId&fields=companyId.name,jobId.name').set('Authorization', bearer(admin.token)).expect(200);
+      const a = await request(ctx.server)
+        .get('/api/v1/resumes?populate=companyId,jobId&fields=companyId.name,jobId.name')
+        .set('Authorization', bearer(admin.token))
+        .expect(200);
       expect(a.body.data.meta.total).toBe(2);
       const h = await request(ctx.server).get('/api/v1/resumes').set('Authorization', bearer(hr.token)).expect(200);
       expect(h.body.data.meta.total).toBe(1);
@@ -171,16 +187,38 @@ describe('Files & Resumes', () => {
       await request(ctx.server).get(`/api/v1/resumes/${resumeId}`).set('Authorization', bearer(user.token)).expect(200);
       await request(ctx.server).get(`/api/v1/resumes/${resumeId}`).set('Authorization', bearer(hr.token)).expect(200);
       await request(ctx.server).get(`/api/v1/resumes/${resumeId}`).set('Authorization', bearer(hr2.token)).expect(403);
-      await request(ctx.server).get(`/api/v1/resumes/${resumeId}`).set('Authorization', bearer(user2.token)).expect(403);
-      await request(ctx.server).get(`/api/v1/resumes/${new Types.ObjectId()}`).set('Authorization', bearer(admin.token)).expect(404);
+      await request(ctx.server)
+        .get(`/api/v1/resumes/${resumeId}`)
+        .set('Authorization', bearer(user2.token))
+        .expect(403);
+      await request(ctx.server)
+        .get(`/api/v1/resumes/${new Types.ObjectId()}`)
+        .set('Authorization', bearer(admin.token))
+        .expect(404);
       await request(ctx.server).get('/api/v1/resumes/xyz').set('Authorization', bearer(admin.token)).expect(404);
     });
 
     it('PATCH /resumes/:id: đổi trạng thái có lịch sử; 400 status lạ; HR công ty khác 403; ứng viên 403', async () => {
-      await request(ctx.server).patch(`/api/v1/resumes/${resumeId}`).set('Authorization', bearer(hr.token)).send({ status: 'HACKED' }).expect(400);
-      await request(ctx.server).patch(`/api/v1/resumes/${resumeId}`).set('Authorization', bearer(hr2.token)).send({ status: 'APPROVED' }).expect(403);
-      await request(ctx.server).patch(`/api/v1/resumes/${resumeId}`).set('Authorization', bearer(user.token)).send({ status: 'APPROVED' }).expect(403);
-      await request(ctx.server).patch(`/api/v1/resumes/${resumeId}`).set('Authorization', bearer(hr.token)).send({ status: 'APPROVED' }).expect(200);
+      await request(ctx.server)
+        .patch(`/api/v1/resumes/${resumeId}`)
+        .set('Authorization', bearer(hr.token))
+        .send({ status: 'HACKED' })
+        .expect(400);
+      await request(ctx.server)
+        .patch(`/api/v1/resumes/${resumeId}`)
+        .set('Authorization', bearer(hr2.token))
+        .send({ status: 'APPROVED' })
+        .expect(403);
+      await request(ctx.server)
+        .patch(`/api/v1/resumes/${resumeId}`)
+        .set('Authorization', bearer(user.token))
+        .send({ status: 'APPROVED' })
+        .expect(403);
+      await request(ctx.server)
+        .patch(`/api/v1/resumes/${resumeId}`)
+        .set('Authorization', bearer(hr.token))
+        .send({ status: 'APPROVED' })
+        .expect(200);
       const doc = await ctx.conn.db.collection('resumes').findOne({ _id: new Types.ObjectId(resumeId) });
       expect(doc.status).toBe('APPROVED');
       expect(doc.history.map((h: any) => h.status)).toEqual(['PENDING', 'APPROVED']);
@@ -192,10 +230,22 @@ describe('Files & Resumes', () => {
     });
 
     it('DELETE /resumes/:id: HR công ty khác 403; xoá mềm; 404 lần sau', async () => {
-      await request(ctx.server).delete(`/api/v1/resumes/${resumeId}`).set('Authorization', bearer(hr2.token)).expect(403);
-      await request(ctx.server).delete(`/api/v1/resumes/${resumeId}`).set('Authorization', bearer(hr.token)).expect(200);
-      await request(ctx.server).delete(`/api/v1/resumes/${resumeId}`).set('Authorization', bearer(hr.token)).expect(404);
-      const mine = await request(ctx.server).get('/api/v1/resumes/by-user').set('Authorization', bearer(user.token)).expect(200);
+      await request(ctx.server)
+        .delete(`/api/v1/resumes/${resumeId}`)
+        .set('Authorization', bearer(hr2.token))
+        .expect(403);
+      await request(ctx.server)
+        .delete(`/api/v1/resumes/${resumeId}`)
+        .set('Authorization', bearer(hr.token))
+        .expect(200);
+      await request(ctx.server)
+        .delete(`/api/v1/resumes/${resumeId}`)
+        .set('Authorization', bearer(hr.token))
+        .expect(404);
+      const mine = await request(ctx.server)
+        .get('/api/v1/resumes/by-user')
+        .set('Authorization', bearer(user.token))
+        .expect(200);
       expect(mine.body.data.meta.total).toBe(0);
     });
   });
