@@ -10,7 +10,11 @@ import { InjectModel } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
 import { MailerService } from '@nestjs-modules/mailer';
 import mongoose, { Model } from 'mongoose';
-import { compare, hash, hashSync } from 'bcryptjs';
+import {
+  comparePassword as compare,
+  hashPassword as hash,
+  hashPasswordSync as hashSync,
+} from 'src/core/password.util';
 import { randomInt } from 'crypto';
 import { StreamChat } from 'stream-chat';
 import { CodeAuthDto, CreateUserDto, RegisterUserDto } from './dto/create-user.dto';

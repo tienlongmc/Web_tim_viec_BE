@@ -12,7 +12,9 @@ module.exports = {
       instances: process.env.PM2_INSTANCES || 2, // 'max' = số nhân CPU; máy ít RAM để 2
       watch: false,
       max_memory_restart: process.env.PM2_MAX_MEMORY || '400M',
-      node_args: '--enable-source-maps',
+      // Giới hạn heap của V8 (MB) thấp hơn max_memory_restart: V8 dọn rác sớm thay vì phình RSS tới ngưỡng
+      // làm pm2 khởi động lại. Cache trong RAM đã có giới hạn riêng (CACHE_MAX_MB).
+      node_args: `--enable-source-maps --max-old-space-size=${process.env.PM2_MAX_OLD_SPACE_MB || 256}`,
       // Tắt êm: chờ app đóng kết nối HTTP/Mongo (enableShutdownHooks) trước khi kill
       kill_timeout: 10000,
       wait_ready: true, // main.ts gọi process.send('ready') khi đã listen

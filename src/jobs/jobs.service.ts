@@ -22,6 +22,8 @@ export const JOB_LIST_PROJECTION = '-description -benefits -requirements -__v';
 const NUMERIC_FIELDS = ['salary', 'salaryMin', 'salaryMax', 'quantity', 'experience'];
 /** Job đăng "toàn quốc" (mã ALL) khớp với mọi bộ lọc địa điểm. */
 const LOCATION_ALL = 'ALL';
+/** Thời gian tối đa cho cách tìm gợi ý theo thứ tự ngày trước khi chuyển sang index tên. */
+const SUGGEST_FAST_MS = 15;
 
 @Injectable()
 export class JobsService {
@@ -36,12 +38,13 @@ export class JobsService {
     if (!mongoose.Types.ObjectId.isValid(id)) throw new NotFoundException('not found job');
   }
 
-  /** Điều kiện cho khách/ứng viên: job đang mở và chưa hết hạn nộp. */
+  /**
+   * Điều kiện cho khách/ứng viên: job đang mở và chưa hết hạn nộp (không có endDate hoặc endDate >= now).
+   * Viết `endDate: { $not: { $lt: now } }` thay cho `$or: [{ endDate: null }, { endDate: { $gte: now } }]`:
+   * cùng kết quả nhưng MongoDB đếm được chỉ bằng index { isDeleted, isActive, endDate } (không đọc document).
+   */
   private publicConditions() {
-    return [
-      { isActive: { $ne: false } },
-      { $or: [{ endDate: null }, { endDate: { $gte: new Date() } }] },
-    ];
+    return [{ isActive: { $ne: false } }, { endDate: { $not: { $lt: new Date() } } }];
   }
 
   /** Admin hoặc role có quyền GET /api/v1/jobs (HR) thì thấy cả job đã đóng/hết hạn. */
@@ -154,12 +157,20 @@ export class JobsService {
     const kw = String(keyword ?? '').trim().slice(0, 50);
     if (!kw) return [];
     return this.cache.wrap(`jobs:suggest:${kw.toLowerCase()}`, async () => {
-      const rows = await this.jobModel
-        .find({ $and: [{ name: safeContainsRegex(kw, 50) }, ...this.publicConditions()] })
-        .sort({ updatedAt: -1 })
-        .limit(50)
-        .select('_id name slug')
-        .lean();
+      const query = () =>
+        this.jobModel
+          .find({ $and: [{ name: safeContainsRegex(kw, 50) }, ...this.publicConditions()] })
+          .sort({ updatedAt: -1 })
+          .limit(50)
+          .select('_id name slug');
+      // Từ khoá phổ biến: đọc theo thứ tự ngày là nhanh nhất (đủ 50 kết quả sau vài chục job).
+      // Từ khoá hiếm: cách đó phải đọc gần hết job => giới hạn thời gian, quá hạn thì so từ khoá trên
+      // index { name: 1 } (chỉ đọc job khớp). Thiếu index thì chạy không giới hạn như cũ.
+      const rows = await query()
+        .maxTimeMS(SUGGEST_FAST_MS)
+        .lean()
+        .catch(() => query().hint({ name: 1 }).lean())
+        .catch(() => query().lean());
       const seen = new Set<string>();
       const out: typeof rows = [];
       for (const r of rows) {
