@@ -15,6 +15,7 @@ import { buildListQuery, definedOnly, paginateMeta, safeContainsRegex } from 'sr
 import { CacheService, stableKey } from 'src/core/cache.service';
 import { slugify } from 'src/core/slug.util';
 import { RolesService } from 'src/roles/roles.service';
+import { regexKeywordCondition, runWithKeyword } from './job-keyword';
 import { hrCompanyScope, isAdmin } from 'src/auth/access.util';
 
 /** Trường nặng (HTML) không trả trong danh sách; lấy ở GET /jobs/:id. */
@@ -24,6 +25,8 @@ const NUMERIC_FIELDS = ['salary', 'salaryMin', 'salaryMax', 'quantity', 'experie
 const LOCATION_ALL = 'ALL';
 /** Thời gian tối đa cho cách tìm gợi ý theo thứ tự ngày trước khi chuyển sang index tên. */
 const SUGGEST_FAST_MS = 15;
+/** POST /jobs/search: thời gian tối đa cho cách đọc theo thứ tự ngày trước khi chuyển sang text index. */
+const SEARCH_FAST_MS = 40;
 
 @Injectable()
 export class JobsService {
@@ -91,23 +94,26 @@ export class JobsService {
       const q = buildListQuery(rest, { defaultSort: { updatedAt: -1 }, numericFields: NUMERIC_FIELDS });
       const and: any[] = [];
       if (Object.keys(q.filter).length) and.push(q.filter);
-      if (typeof keyword === 'string' && keyword.trim()) {
-        const rx = safeContainsRegex(keyword.trim());
-        and.push({ $or: [{ name: rx }, { skills: rx }, { 'company.name': rx }] });
-      }
       if (!manage) and.push(...this.publicConditions());
-      const filter = and.length === 0 ? {} : and.length === 1 ? and[0] : { $and: and };
-      const [total, result] = await Promise.all([
-        this.jobModel.countDocuments(filter),
-        this.jobModel
-          .find(filter)
-          .sort(q.sort)
-          .skip(q.skip)
-          .limit(q.pageSize)
-          .select((q.projection as any) ?? JOB_LIST_PROJECTION)
-          .lean(),
-      ]);
-      return { meta: paginateMeta(q, total), result };
+      const page = async (conds: any[]) => {
+        const filter = conds.length === 0 ? {} : conds.length === 1 ? conds[0] : { $and: conds };
+        const [total, result] = await Promise.all([
+          this.jobModel.countDocuments(filter),
+          this.jobModel
+            .find(filter)
+            .sort(q.sort)
+            .skip(q.skip)
+            .limit(q.pageSize)
+            .select((q.projection as any) ?? JOB_LIST_PROJECTION)
+            .lean(),
+        ]);
+        return { meta: paginateMeta(q, total), result };
+      };
+      if (typeof keyword === 'string' && keyword.trim()) {
+        const empty = { meta: paginateMeta(q, 0), result: [] };
+        return runWithKeyword(this.jobModel, keyword, and, page, (r) => r.meta.total === 0, empty);
+      }
+      return page(and);
     };
 
     // Chỉ cache cho khách; người đã đăng nhập luôn nhận dữ liệu mới nhất
@@ -225,14 +231,22 @@ export class JobsService {
     if (skills?.length) and.push({ skills: { $in: skills } });
     const codes = (location || []).filter((l) => l && l !== LOCATION_ALL);
     if (codes.length) and.push({ location: { $in: [...codes, LOCATION_ALL] } });
-    if (search && search.trim()) {
-      const rx = safeContainsRegex(search.trim());
-      and.push({ $or: [{ name: rx }, { skills: rx }, { 'company.name': rx }] });
-    }
     const key = `jobs:search:${stableKey({ s: skills, l: codes, q: search?.trim() })}`;
-    return this.cache.wrap(key, () =>
-      this.jobModel.find({ $and: and }).sort({ updatedAt: -1 }).limit(50).select(JOB_LIST_PROJECTION).lean(),
-    );
+    const find = (conds: any[], maxMs?: number) => {
+      const query = this.jobModel.find({ $and: conds }).sort({ updatedAt: -1 }).limit(50).select(JOB_LIST_PROJECTION);
+      return (maxMs ? query.maxTimeMS(maxMs) : query).lean();
+    };
+    return this.cache.wrap(key, async () => {
+      if (!search || !search.trim()) return find(and);
+      // Từ khoá phổ biến: đọc theo thứ tự ngày là nhanh nhất (đủ 50 job sau ít bước, không cần đếm tổng).
+      // Quá thời gian (từ khoá hiếm) thì tìm qua text index.
+      const fast = await find([...and, regexKeywordCondition(search.trim())], SEARCH_FAST_MS).catch((e) => {
+        if (e?.code === 50) return null; // MaxTimeMSExpired
+        throw e;
+      });
+      if (fast) return fast;
+      return runWithKeyword(this.jobModel, search, and, (conds) => find(conds), (r) => r.length === 0, []);
+    });
   }
 
   /** Dùng khi nộp hồ sơ: job phải tồn tại, đang mở và chưa hết hạn. */

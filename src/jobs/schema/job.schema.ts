@@ -114,3 +114,12 @@ JobSchema.index({ 'company._id': 1, updatedAt: -1 });
 JobSchema.index({ category: 1 });
 JobSchema.index({ endDate: 1 });
 JobSchema.index({ name: 1 });
+// Tìm theo từ khoá (?q= và POST /jobs/search): text index trên tên job, kỹ năng, tên công ty.
+// default_language 'none': không cắt đuôi từ theo tiếng Anh, hợp với tiếng Việt; vẫn không phân biệt hoa thường/dấu.
+// language_override trỏ tới trường không tồn tại để job không bao giờ bị đổi ngôn ngữ phân tích.
+JobSchema.index(
+  { name: 'text', skills: 'text', 'company.name': 'text' },
+  { name: 'job_text_search', default_language: 'none', language_override: 'textSearchLanguage' },
+);
+// Dò chuỗi con trên index khi không có job nào khớp nguyên từ (xem job-keyword.ts)
+JobSchema.index({ 'company.name': 1 });

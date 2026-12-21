@@ -103,6 +103,9 @@ function run(name, opts) {
     cases.push(
       ['GET /jobs?q=react (từ khoá)', { path: '/api/v1/jobs?current=1&pageSize=10&q=react' }],
       ['GET /jobs?q=xyz (không khớp)', { path: '/api/v1/jobs?current=1&pageSize=10&q=khongcoviecnay' }],
+      ['GET /jobs?q=Rikkeisoft 77 (từ hiếm)', { path: `/api/v1/jobs?current=1&pageSize=10&q=${enc('Rikkeisoft 77')}` }],
+      ['GET /jobs?q=Rikkei (một phần từ)', { path: '/api/v1/jobs?current=1&pageSize=10&q=Rikkei' }],
+      ['POST /jobs/search (từ hiếm)', { method: 'POST', path: '/api/v1/jobs/search', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ search: 'Rikkeisoft 77' }) }],
       ['GET /jobs?skills=REACT.JS', { path: `/api/v1/jobs?current=1&pageSize=10&skills=${enc('REACT.JS')}` }],
       ['GET /jobs sort lương', { path: '/api/v1/jobs?current=1&pageSize=10&sort=-salary' }],
       ['GET /jobs/suggest?q=dev', { path: '/api/v1/jobs/suggest?q=dev' }],
