@@ -14,7 +14,7 @@ export class Resume {
   email: string;
 
   @Prop({ type: mongoose.Schema.Types.ObjectId })
-  userId: MongooseSchema.Types.ObjectId;
+  userId: mongoose.Types.ObjectId | string;
 
   @Prop()
   url: string;
@@ -23,16 +23,16 @@ export class Resume {
   status: string;
 
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: Company.name })
-  companyId: MongooseSchema.Types.ObjectId;
+  companyId: mongoose.Types.ObjectId | string;
 
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: Job.name })
-  jobId: MongooseSchema.Types.ObjectId;
+  jobId: mongoose.Types.ObjectId | string;
 
   @Prop({ type: mongoose.Schema.Types.Array })
   history: {
     status: string;
     updatedAt: Date;
-    updatedBy: { _id: MongooseSchema.Types.ObjectId; email: string };
+    updatedBy: { _id: mongoose.Types.ObjectId | string; email: string };
   }[];
 
   @Prop()
@@ -48,13 +48,13 @@ export class Resume {
   isDeleted: boolean;
 
   @Prop({ type: Object })
-  createdBy: { _id: MongooseSchema.Types.ObjectId; email: string };
+  createdBy: { _id: mongoose.Types.ObjectId | string; email: string };
 
   @Prop({ type: Object })
-  updatedBy: { _id: MongooseSchema.Types.ObjectId; email: string };
+  updatedBy: { _id: mongoose.Types.ObjectId | string; email: string };
 
   @Prop({ type: Object })
-  deletedBy?: { _id: MongooseSchema.Types.ObjectId; email: string };
+  deletedBy?: { _id: mongoose.Types.ObjectId | string; email: string };
 }
 
 export const ResumeSchema = SchemaFactory.createForClass(Resume);

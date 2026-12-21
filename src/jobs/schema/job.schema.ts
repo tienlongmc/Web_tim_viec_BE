@@ -19,7 +19,7 @@ export class Job {
 
   @Prop({ type: Object })
   company: {
-    _id: mongoose.Schema.Types.ObjectId | string;
+    _id: mongoose.Types.ObjectId | string;
     name: string;
     logo: string;
   };
@@ -75,13 +75,13 @@ export class Job {
   isActive: boolean;
 
   @Prop({ type: Object })
-  createdBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
+  createdBy: { _id: mongoose.Types.ObjectId | string; email: string };
 
   @Prop({ type: Object })
-  updatedBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
+  updatedBy: { _id: mongoose.Types.ObjectId | string; email: string };
 
   @Prop({ type: Object })
-  deletedBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
+  deletedBy: { _id: mongoose.Types.ObjectId | string; email: string };
 
   @Prop()
   createdAt: Date;

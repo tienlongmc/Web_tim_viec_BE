@@ -69,7 +69,7 @@ export class User {
 
   @Prop({ type: Object })
   company: {
-    _id: mongoose.Schema.Types.ObjectId | string;
+    _id: mongoose.Types.ObjectId | string;
     name: string;
   };
 
@@ -77,13 +77,13 @@ export class User {
   role: mongoose.Types.ObjectId;
 
   @Prop({ type: Object })
-  createdBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
+  createdBy: { _id: mongoose.Types.ObjectId | string; email: string };
 
   @Prop({ type: Object })
-  updatedBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
+  updatedBy: { _id: mongoose.Types.ObjectId | string; email: string };
 
   @Prop({ type: Object })
-  deletedBy: { _id: mongoose.Schema.Types.ObjectId; email: string };
+  deletedBy: { _id: mongoose.Types.ObjectId | string; email: string };
 
   @Prop()
   createdAt: Date;
