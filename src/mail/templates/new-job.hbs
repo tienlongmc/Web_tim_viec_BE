@@ -1,97 +1,73 @@
-<html>
+<!DOCTYPE html>
+<html lang="vi">
   <head>
-    <title>Tiến Long tới chơi nè</title>
-    <meta charset='UTF-8' />
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Việc làm mới phù hợp với bạn | {{appName}}</title>
   </head>
-  <body
-    style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';"
-  >
-    <table
-      style='max-width: 80rem; min-height: 100vh; padding: 2rem; margin: 0 auto; background-color: #f5f5f5;'
-    >
+  <body style="margin: 0; padding: 0; background-color: #f4f4f5; color: #18181b; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 1.5;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f4f4f5;">
       <tr>
-        <td align='center'>
-          <table
-            style='background-color: white; border-radius: 5px; padding: 20px;'
-          >
+        <td align="center" style="padding: 24px 12px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden;">
+            <!-- Đầu thư -->
             <tr>
-              <td>
-                <div style='text-align: left; font-size: 20px;'>TOP HINKING JOB
-                </div>
-              </td>
-              <td>
-                <div style='text-align: right; font-size: 20px;'>Ít nhưng mà
-                  chất</div>
+              <td style="background-color: #E11D48; padding: 24px; color: #ffffff;">
+                <div style="font-size: 24px; font-weight: 700; letter-spacing: 0.5px;">{{appName}}</div>
+                <div style="font-size: 14px; opacity: 0.9;">Việc làm mới theo kỹ năng bạn quan tâm</div>
               </td>
             </tr>
+            <!-- Lời chào -->
             <tr>
-              <td
-                colspan='2'
-                style='margin: 15px 0; border-top: 1px solid rgba(5, 5, 5, 0.06);'
-              ></td>
-            </tr>
-            <tr>
-              <td colspan='2'>
-                <div style='text-align: left;'>
-                  <div style='font-size: 16px;'>Hi {{receiver}},</div>
-                  <div style='font-size: 16px;'>One of these jobs may be your
-                    next one. Find out today!
-                  </div>
-                </div>
+              <td style="padding: 24px 24px 8px 24px;">
+                <p style="margin: 0 0 12px 0;">Xin chào {{receiver}},</p>
+                <p style="margin: 0;">
+                  Dưới đây là những việc làm mới đăng trong tuần qua, phù hợp với các kỹ năng bạn đã đăng ký nhận tin trên {{appName}}.
+                </p>
               </td>
             </tr>
+            <!-- Danh sách việc làm -->
             <tr>
-              <td
-                colspan='2'
-                style='margin: 15px 0; border-top: 1px dashed rgba(5, 5, 5, 0.06);'
-              ></td>
-            </tr>
-            <tr>
-              <td colspan='2'>
-                <table>
-                  {{#each jobs}}
+              <td style="padding: 8px 24px;">
+                {{#each jobs}}
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 12px 0; border: 1px solid #e4e4e7; border-left: 4px solid #E11D48; border-radius: 6px;">
                     <tr>
-                      <td>
-                        <div style='font-size: 16px;'>
-                          <a
-                            href='{{url}}'
-                            target='_blank'
-                            style='text-decoration: none;'
-                          >{{name}}</a>
-                        </div>
-                        <div style='font-size: 14px;'>{{company}}</div>
-                        <div style='font-size: 14px;'>{{salary}}</div>
-                        <div>
+                      <td style="padding: 14px 16px;">
+                        <a href="{{url}}" target="_blank" style="font-size: 17px; font-weight: 700; color: #BE123C; text-decoration: none;">{{name}}</a>
+                        <div style="font-size: 14px; color: #3f3f46; margin-top: 4px;">{{company}}</div>
+                        <div style="font-size: 14px; color: #3f3f46;">Mức lương: {{salary}}</div>
+                        <div style="margin-top: 8px;">
                           {{#each skills}}
-                            <span style='font-size: 14px;'>{{this}}</span>
+                            <span style="display: inline-block; margin: 0 4px 4px 0; padding: 2px 10px; border-radius: 999px; background-color: #FFF1F2; color: #BE123C; font-size: 13px;">{{this}}</span>
                           {{/each}}
                         </div>
-                        <div
-                          style='margin: 15px 0; border-top: 1px dashed rgba(5, 5, 5, 0.06);'
-                        ></div>
                       </td>
                     </tr>
-                  {{/each}}
-                </table>
+                  </table>
+                {{/each}}
               </td>
             </tr>
+            <!-- Nút xem thêm -->
             <tr>
-              <td colspan='2' style='text-align: center;'>
-                <a
-                  href='{{siteUrl}}'
-                  target='_blank'
-                  style='display: inline-block; width: 100%; height: 40px; line-height: 40px; cursor: pointer; border-radius: 5px; background-color: #ea1e30; color: white; border: none; outline: none; text-decoration: none; font-size: 16px;'
-                >
-                  Xem thêm job tại Website
+              <td align="center" style="padding: 8px 24px 24px 24px;">
+                <a href="{{siteUrl}}" target="_blank" style="display: inline-block; padding: 12px 28px; border-radius: 6px; background-color: #E11D48; border: 1px solid #BE123C; color: #ffffff; font-size: 16px; font-weight: 600; text-decoration: none;">
+                  Xem thêm việc làm trên {{appName}}
                 </a>
               </td>
             </tr>
+            <!-- Ký tên -->
             <tr>
-              <td colspan='2'>
-                <div
-                  style='padding-top: 20px; text-align: left; font-size: 16px;'
-                >Cheers,</div>
-                <div style='text-align: left; font-size: 16px;'>Long lt.</div>
+              <td style="padding: 0 24px 24px 24px;">
+                <p style="margin: 0;">Chúc bạn sớm tìm được công việc phù hợp.</p>
+                <p style="margin: 12px 0 0 0;">Trân trọng,<br />Đội ngũ {{appName}}</p>
+              </td>
+            </tr>
+            <!-- Chân thư -->
+            <tr>
+              <td style="background-color: #fafafa; border-top: 1px solid #e4e4e7; padding: 16px 24px; font-size: 13px; color: #71717a;">
+                Bạn nhận được email này vì đã đăng ký nhận tin việc làm theo kỹ năng trên {{appName}}.
+                Để thay đổi kỹ năng hoặc ngừng nhận tin, hãy cập nhật mục đăng ký nhận tin trong tài khoản của bạn.
+                Email được gửi tự động, vui lòng không trả lời.
               </td>
             </tr>
           </table>

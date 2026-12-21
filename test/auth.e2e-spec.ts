@@ -65,6 +65,18 @@ describe('Auth (đăng ký, kích hoạt, đăng nhập, refresh, đăng xuất,
       expect(doc.codeExpiredAt.getTime()).toBeGreaterThan(Date.now());
       expect(sendMail).toHaveBeenCalled();
       expect(lastMailContext().activationCode).toBe(doc.codeId);
+
+      // Thương hiệu JobHive: người gửi, tiêu đề, nội dung đã render (template strict nên thiếu biến là lỗi)
+      const call = sendMail.mock.calls[sendMail.mock.calls.length - 1][0];
+      expect(call.from).toContain('JobHive');
+      expect(call.subject).toContain('JobHive');
+      expect(lastMailContext().appName).toBe('JobHive');
+      const info = await sendMail.mock.results[sendMail.mock.results.length - 1].value;
+      const html: string = JSON.parse(info.message).html;
+      expect(html).toContain('JobHive');
+      expect(html).toContain(doc.codeId);
+      expect(html).toContain('#E11D48');
+      expect(html).not.toMatch(/#0070f3|TOP HI/i);
     });
 
     it('400: email đã tồn tại', async () => {
