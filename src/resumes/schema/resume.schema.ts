@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import mongoose, { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
+import mongoose, { HydratedDocument } from 'mongoose';
 import { Company } from 'src/companies/schemas/company.schemas';
 import { Job } from 'src/jobs/schema/job.schema';
 import { softDeletePlugin } from 'src/core/soft-delete.plugin';
