@@ -8,6 +8,7 @@ import { MailService } from './mail.service';
 import { MailController } from './mail.controller';
 import { Job, JobSchema } from 'src/jobs/schema/job.schema';
 import { Subscriber, SubscriberSchema } from 'src/subscribers/schemas/subscriber.schema';
+import { mailFrom } from 'src/config/brand';
 
 @Module({
   imports: [
@@ -30,7 +31,7 @@ import { Subscriber, SubscriberSchema } from 'src/subscribers/schemas/subscriber
           : { jsonTransport: true };
         return {
           transport,
-          defaults: { from: configService.get('MAIL_FROM') || '"TOP HIKING JOB" <no-reply@example.com>' },
+          defaults: { from: mailFrom(configService.get<string>('MAIL_FROM')) },
           template: {
             dir: join(__dirname, 'templates'),
             adapter: new HandlebarsAdapter(),
