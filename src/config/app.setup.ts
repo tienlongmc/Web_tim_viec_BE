@@ -68,6 +68,9 @@ export function configureApp(app: NestExpressApplication) {
   const logger = new Logger('HTTP');
 
   app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
+  // Express 5 mặc định parse query kiểu "simple"; giữ "extended" (qs) như Express 4 để query lồng
+  // (vd. filter[a]=b, mảng a[]=1) vẫn được hiểu giống trước khi nâng NestJS 11.
+  app.set('query parser', 'extended');
   app.disable('x-powered-by');
   app.disable('etag');
 
@@ -97,6 +100,12 @@ export function configureApp(app: NestExpressApplication) {
   app.useBodyParser('json', { limit: process.env.BODY_LIMIT || '1mb' });
   app.useBodyParser('urlencoded', { limit: process.env.BODY_LIMIT || '1mb', extended: true });
   app.use(cookieParser());
+  // Express 5: req.query là getter chỉ đọc và parse lại mỗi lần truy cập => express-mongo-sanitize không gán lại được
+  // (lỗi 500 "Cannot set property query"). Gắn kết quả parse thành thuộc tính thường một lần cho mỗi request.
+  app.use((req: Request, _res: Response, next: NextFunction) => {
+    Object.defineProperty(req, 'query', { value: req.query, writable: true, configurable: true, enumerable: true });
+    next();
+  });
   // Xoá mọi khoá bắt đầu bằng "$" trong body/query/params (chống NoSQL injection). Cho phép dấu chấm (company._id=...)
   app.use(mongoSanitize({ allowDots: true }));
 
