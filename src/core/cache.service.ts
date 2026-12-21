@@ -3,10 +3,29 @@ import { Global, Injectable, Module } from '@nestjs/common';
 interface Entry {
   value: any;
   expires: number;
+  /** Ước lượng RAM của mục (byte), dùng cho giới hạn CACHE_MAX_MB. */
+  size: number;
 }
 
 /**
- * Cache trong bộ nhớ (TTL + giới hạn số mục, loại bỏ theo LRU).
+ * Object JS trong RAM tốn khoảng 3-4 lần độ dài JSON của nó
+ * (đo thực tế: 1 trang 100 job = 60 KB JSON, giữ ~200 KB heap).
+ */
+const HEAP_PER_JSON_BYTE = 3.5;
+
+/** Ước lượng RAM một giá trị chiếm (byte). Không đo được (vòng lặp...) thì coi là 0. */
+export function approxSize(value: any): number {
+  try {
+    return Math.ceil((JSON.stringify(value)?.length ?? 0) * HEAP_PER_JSON_BYTE);
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Cache trong bộ nhớ (TTL + giới hạn số mục + giới hạn dung lượng, loại bỏ theo LRU).
+ * Giới hạn dung lượng (CACHE_MAX_MB, mặc định 64) giữ RAM ổn định khi bot quét nhiều trang pageSize lớn,
+ * tránh pm2 khởi động lại vì vượt PM2_MAX_MEMORY.
  * Dùng cho dữ liệu CÔNG KHAI hay gọi (danh sách việc/công ty trang chủ, chi tiết, gợi ý).
  *
  * Quy ước an toàn dữ liệu:
@@ -22,6 +41,8 @@ export class CacheService {
   /** Tăng mỗi lần invalidate: kết quả truy vấn bắt đầu TRƯỚC khi dữ liệu đổi sẽ không được lưu. */
   private epoch = 0;
   private readonly maxEntries = Number(process.env.CACHE_MAX_ENTRIES) || 500;
+  private readonly maxBytes = (Number(process.env.CACHE_MAX_MB) || 64) * 1024 * 1024;
+  private bytes = 0;
   readonly defaultTtlMs = (Number(process.env.CACHE_TTL_SECONDS) || 30) * 1000;
   private readonly enabled = process.env.CACHE_ENABLED !== 'false';
   hits = 0;
@@ -35,7 +56,7 @@ export class CacheService {
       return undefined;
     }
     if (e.expires < Date.now()) {
-      this.store.delete(key);
+      this.remove(key);
       this.misses++;
       return undefined;
     }
@@ -48,13 +69,23 @@ export class CacheService {
 
   set(key: string, value: any, ttlMs = this.defaultTtlMs) {
     if (!this.enabled) return;
-    this.store.delete(key);
-    while (this.store.size >= this.maxEntries) {
+    this.remove(key);
+    const size = approxSize(value);
+    if (size > this.maxBytes / 4) return; // một mục quá lớn: không cache, không đẩy hết mục khác ra
+    while (this.store.size && (this.store.size >= this.maxEntries || this.bytes + size > this.maxBytes)) {
       const oldest = this.store.keys().next().value;
       if (oldest === undefined) break;
-      this.store.delete(oldest);
+      this.remove(oldest);
     }
-    this.store.set(key, { value, expires: Date.now() + ttlMs });
+    this.store.set(key, { value, expires: Date.now() + ttlMs, size });
+    this.bytes += size;
+  }
+
+  private remove(key: string) {
+    const e = this.store.get(key);
+    if (!e) return;
+    this.bytes -= e.size;
+    this.store.delete(key);
   }
 
   /**
@@ -87,7 +118,7 @@ export class CacheService {
   invalidate(namespace: string) {
     this.epoch++;
     for (const key of [...this.store.keys()]) {
-      if (key.startsWith(namespace)) this.store.delete(key);
+      if (key.startsWith(namespace)) this.remove(key);
     }
     for (const key of [...this.pending.keys()]) {
       if (key.startsWith(namespace)) this.pending.delete(key);
@@ -97,11 +128,12 @@ export class CacheService {
   clear() {
     this.epoch++;
     this.store.clear();
+    this.bytes = 0;
     this.pending.clear();
   }
 
   stats() {
-    return { entries: this.store.size, hits: this.hits, misses: this.misses };
+    return { entries: this.store.size, bytes: this.bytes, hits: this.hits, misses: this.misses };
   }
 }
 

@@ -89,6 +89,40 @@ function run(name, opts) {
     ['GET /auth/account', { path: '/api/v1/auth/account', headers: auth }],
   ];
 
+  // BENCH_EXTRA=true (mặc định): thêm các trang ứng viên / HR / quản trị, tìm kiếm từ khoá, đăng nhập
+  if (process.env.BENCH_EXTRA !== 'false') {
+    const loginAs = async (u) => {
+      const r = await json('POST', '/api/v1/auth/login', { username: u, password });
+      const t = r.body?.data?.access_token;
+      if (!t) throw new Error(`Đăng nhập ${u} thất bại (${r.status})`);
+      return { Authorization: `Bearer ${t}` };
+    };
+    const hr = await loginAs(process.env.BENCH_HR_EMAIL || 'hr@gmail.com');
+    const cand = await loginAs(process.env.BENCH_USER_EMAIL || 'user@gmail.com');
+    const loginBody = JSON.stringify({ username: process.env.BENCH_USER_EMAIL || 'user@gmail.com', password });
+    cases.push(
+      ['GET /jobs?q=react (từ khoá)', { path: '/api/v1/jobs?current=1&pageSize=10&q=react' }],
+      ['GET /jobs?q=xyz (không khớp)', { path: '/api/v1/jobs?current=1&pageSize=10&q=khongcoviecnay' }],
+      ['GET /jobs?skills=REACT.JS', { path: `/api/v1/jobs?current=1&pageSize=10&skills=${enc('REACT.JS')}` }],
+      ['GET /jobs sort lương', { path: '/api/v1/jobs?current=1&pageSize=10&sort=-salary' }],
+      ['GET /jobs/suggest?q=dev', { path: '/api/v1/jobs/suggest?q=dev' }],
+      ['GET /jobs/:id/similar', { path: `/api/v1/jobs/${jobId}/similar` }],
+      ['POST /auth/login', { method: 'POST', path: '/api/v1/auth/login', headers: { 'content-type': 'application/json' }, body: loginBody }],
+      ['GET /management (admin)', { path: '/api/v1/management', headers: auth }],
+      ['GET /management (HR)', { path: '/api/v1/management', headers: hr }],
+      ['GET /jobs (HR)', { path: '/api/v1/jobs?current=1&pageSize=10', headers: hr }],
+      ['GET /resumes (HR)', { path: '/api/v1/resumes?current=1&pageSize=10&populate=jobId', headers: hr }],
+      ['GET /resumes (admin, populate)', { path: '/api/v1/resumes?current=1&pageSize=10&populate=companyId,jobId', headers: auth }],
+      ['GET /users (admin, trang 100)', { path: '/api/v1/users?current=100&pageSize=10&populate=role', headers: auth }],
+      ['GET /permissions (500)', { path: '/api/v1/permissions?current=1&pageSize=500', headers: auth }],
+      ['GET /roles', { path: '/api/v1/roles?current=1&pageSize=10', headers: auth }],
+      ['GET /subscribers (admin)', { path: '/api/v1/subscribers?current=1&pageSize=10', headers: auth }],
+      ['GET /users/profile', { path: '/api/v1/users/profile', headers: cand }],
+      ['GET /users/saved-jobs', { path: '/api/v1/users/saved-jobs', headers: cand }],
+      ['GET /resumes/by-user', { path: '/api/v1/resumes/by-user?current=1&pageSize=10', headers: cand }],
+    );
+  }
+
   const results = [];
   for (const [name, opts] of cases) {
     const r = await run(name, opts);

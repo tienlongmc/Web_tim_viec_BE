@@ -62,4 +62,5 @@ ResumeSchema.plugin(softDeletePlugin);
 ResumeSchema.index({ userId: 1, createdAt: -1 });
 ResumeSchema.index({ userId: 1, jobId: 1 });
 ResumeSchema.index({ companyId: 1, updatedAt: -1 });
-ResumeSchema.index({ isDeleted: 1, updatedAt: -1 });
+ResumeSchema.index({ isDeleted: 1, updatedAt: -1 }); // đếm tổng chỉ bằng index
+ResumeSchema.index({ updatedAt: -1 }); // danh sách quản trị: đọc đúng thứ tự, không sắp xếp trong RAM

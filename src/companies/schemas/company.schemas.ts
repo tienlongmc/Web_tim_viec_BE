@@ -42,5 +42,6 @@ export class Company {
 
 export const CompanySchema = SchemaFactory.createForClass(Company);
 CompanySchema.plugin(softDeletePlugin);
-CompanySchema.index({ isDeleted: 1, updatedAt: -1 });
+CompanySchema.index({ isDeleted: 1, updatedAt: -1 }); // đếm tổng chỉ bằng index
+CompanySchema.index({ updatedAt: -1 }); // danh sách: đọc đúng thứ tự, không sắp xếp trong RAM
 CompanySchema.index({ name: 1 });
